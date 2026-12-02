@@ -1,0 +1,48 @@
+{
+  "name": "dsh-plugin-founders-way",
+  "version": "0.1.0",
+  "description": "Founder's Way 的 DSH 面板托管壳：内嵌服务端权威的经营模拟前端，代理玩家动作、经营状态与幕僚产物",
+  "license": "MIT",
+  "type": "module",
+  "author": "WarmByteStudio",
+  "keywords": [
+    "dsh-plugin",
+    "deepseek-harness",
+    "founders-way",
+    "business-simulation"
+  ],
+  "engines": {
+    "node": ">=24",
+    "dsh": "0.2.1-rc.5"
+  },
+  "main": "./index.js",
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./cordis.patch.yml": "./cordis.patch.yml",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "index.js",
+    "client.js",
+    "cordis.patch.yml",
+    "adviser.js",
+    "native-runner.js"
+  ],
+  "scripts": {
+    "test": "node --test test/*.test.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/winston003/dsh-plugin-founders-way.git"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true
+    }
+  }
+}
