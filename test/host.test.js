@@ -1,6 +1,7 @@
 // Host bridge test: a fake DSH host + a fake FW upstream, asserting that the
 // plugin authenticates the browser, proxies only the player scope with
-// instance credentials, and never forwards browser identity.
+// instance credentials, never forwards browser identity, and falls back to
+// the bundled front end (standalone mode) when no server is configured.
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
@@ -16,6 +17,16 @@ async function listen(t, handler) {
   return `http://127.0.0.1:${server.address().port}`;
 }
 
+// The plugin registers two prefix routes: the player API and the bundled front end.
+function hostWithRoutes(t) {
+  const routes = [];
+  const promise = listen(t, (request, response) => {
+    const target = routes.find(item => request.url === item.path || request.url.startsWith(item.path + '/'));
+    return (target ?? routes[0]).handler(request, response);
+  });
+  return { promise, routes };
+}
+
 test('DSH Host authenticates the browser and proxies only the player scope with instance credentials', async t => {
   const token = 'synthetic-bizsim-instance-fixture-a';
   const received = [];
@@ -26,8 +37,8 @@ test('DSH Host authenticates the browser and proxies only the player scope with 
     response.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': 'upstream=private' });
     response.end(JSON.stringify({ ok: true }));
   });
-  let route;
-  const host = await listen(t, (request, response) => route.handler(request, response));
+  const { promise: hostPromise, routes } = hostWithRoutes(t);
+  const host = await hostPromise;
   const priorService = process.env.BIZSIM_SERVICE_URL;
   const priorToken = process.env.BIZSIM_INSTANCE_TOKEN;
   const priorConfirmation = process.env.BIZSIM_RENTAL_CONFIRM_URL;
@@ -43,7 +54,7 @@ test('DSH Host authenticates the browser and proxies only the player scope with 
         },
       },
       effect(register) { register(); },
-      webServer: { register(value) { route = value; } },
+      webServer: { register(value) { routes.push(value); } },
     });
   } finally {
     if (priorService === undefined) delete process.env.BIZSIM_SERVICE_URL;
@@ -54,9 +65,9 @@ test('DSH Host authenticates the browser and proxies only the player scope with 
     else process.env.BIZSIM_RENTAL_CONFIRM_URL = priorConfirmation;
   }
 
-  assert.equal(route.kind, 'prefix');
-  assert.equal(route.path, '/api/bizsim');
-  const request = (path, init) => fetch(host + route.path + path, init);
+  assert.deepEqual(routes.map(item => item.path), ['/api/bizsim', '/fw']);
+  const api = routes[0];
+  const request = (path, init) => fetch(host + api.path + path, init);
   const forged = {
     Authorization: 'Bearer supplied-by-browser',
     'oai-authenticated-user-id': 'other-user',
@@ -68,12 +79,12 @@ test('DSH Host authenticates the browser and proxies only the player scope with 
   const headers = { ...forged, Cookie: 'dsh=authenticated' };
   const config = await request('/rental/config', {headers});
   assert.deepEqual(await config.json(), {ok: true, confirmationUrl: 'https://approval.example/bizsim/rental'});
-  // 托管壳面板：panel/config 只下发服务端已配置的可信 origin（fw?server=1 的宿主）。
+  // 服务端模式：panel/config 下发服务端可信 origin（fw?server=1 的宿主）。
   const panel = await request('/panel/config', {headers});
-  assert.deepEqual(await panel.json(), {ok: true, panelUrl: service + '/fw?server=1'});
-  // 插件不托管任何静态资产（FW 前端由服务端交付）：历史资产地址一律 404。
+  assert.deepEqual(await panel.json(), {ok: true, mode: 'server', panelUrl: service + '/fw?server=1'});
+  // 静态分发走精确白名单：随包前端之外的资产地址一律 404。
   for (const asset of ['atlas-board.css', 'building-art.js', 'atlas-board.js']) {
-    const response = await request('/assets/' + asset, {headers});
+    const response = await fetch(host + '/fw/' + asset, {headers});
     assert.equal(response.status, 404, asset);
     await response.text();
   }
@@ -118,8 +129,8 @@ test('DSH Host authenticates the browser and proxies only the player scope with 
 test('BIZSIM_PANEL_ORIGIN decouples browser iframe origin from internal BIZSIM_SERVICE_URL and fails closed when invalid', async t => {
   const token = 'synthetic-bizsim-instance-fixture-panel-origin';
   const mount = async (panelEnv) => {
-    let route;
-    const host = await listen(t, (request, response) => route.handler(request, response));
+    const { promise: hostPromise, routes } = hostWithRoutes(t);
+    const host = await hostPromise;
     const saved = {
       service: process.env.BIZSIM_SERVICE_URL,
       token: process.env.BIZSIM_INSTANCE_TOKEN,
@@ -137,7 +148,7 @@ test('BIZSIM_PANEL_ORIGIN decouples browser iframe origin from internal BIZSIM_S
           },
         },
         effect(register) { register(); },
-        webServer: { register(value) { route = value; } },
+        webServer: { register(value) { routes.push(value); } },
       });
     } finally {
       if (saved.service === undefined) delete process.env.BIZSIM_SERVICE_URL;
@@ -147,14 +158,14 @@ test('BIZSIM_PANEL_ORIGIN decouples browser iframe origin from internal BIZSIM_S
       if (saved.panel === undefined) delete process.env.BIZSIM_PANEL_ORIGIN;
       else process.env.BIZSIM_PANEL_ORIGIN = saved.panel;
     }
-    return host + route.path;
+    return host + routes[0].path;
   };
 
   // 显式配置浏览器可达的公网/本机面板域：与内部 BIZSIM_SERVICE_URL 解耦。
   const decoupled = await mount('http://127.0.0.1:19475');
   const okRes = await fetch(decoupled + '/panel/config', {headers: {Cookie: 'dsh=authenticated'}});
   assert.equal(okRes.status, 200);
-  assert.deepEqual(await okRes.json(), {ok: true, panelUrl: 'http://127.0.0.1:19475/fw?server=1'});
+  assert.deepEqual(await okRes.json(), {ok: true, mode: 'server', panelUrl: 'http://127.0.0.1:19475/fw?server=1'});
 
   // 非法 BIZSIM_PANEL_ORIGIN（含路径或非 http/https 协议）必须 fail-closed 503，不可悄悄回落到内网地址。
   for (const bad of ['javascript:alert(1)', 'https://evil.example/path', 'not-a-url']) {
@@ -165,4 +176,65 @@ test('BIZSIM_PANEL_ORIGIN decouples browser iframe origin from internal BIZSIM_S
     assert.equal(body.ok, false);
     assert.equal(body.error, 'PANEL_UNCONFIGURED');
   }
+});
+
+test('standalone mode: the bundled front end is served with a strict whitelist and the proxy fails closed', async t => {
+  const saved = {
+    service: process.env.BIZSIM_SERVICE_URL,
+    token: process.env.BIZSIM_INSTANCE_TOKEN,
+    panel: process.env.BIZSIM_PANEL_ORIGIN,
+  };
+  for (const key of Object.keys(saved)) delete process.env[`BIZSIM_${{service: 'SERVICE_URL', token: 'INSTANCE_TOKEN', panel: 'PANEL_ORIGIN'}[key]}`];
+  t.after(() => {
+    for (const [key, value] of Object.entries(saved)) {
+      const env = `BIZSIM_${{service: 'SERVICE_URL', token: 'INSTANCE_TOKEN', panel: 'PANEL_ORIGIN'}[key]}`;
+      if (value === undefined) delete process.env[env];
+      else process.env[env] = value;
+    }
+  });
+  const { promise: hostPromise, routes } = hostWithRoutes(t);
+  const host = await hostPromise;
+  apply({
+    connection: {
+      requestRejection(request) {
+        if (request.headers.cookie !== 'dsh=authenticated') return 401;
+      },
+    },
+    effect(register) { register(); },
+    webServer: { register(value) { routes.push(value); } },
+  });
+
+  // 未配置服务端：面板配置仍应答，落到随包前端的单机模式。
+  const panel = await fetch(host + '/api/bizsim/panel/config', {headers: {Cookie: 'dsh=authenticated'}});
+  assert.equal(panel.status, 200);
+  assert.deepEqual(await panel.json(), {ok: true, mode: 'local', panelUrl: host + '/fw/fw.html'});
+
+  // 代理端点如实 503；租约配置端点不依赖上游，照常应答。
+  const state = await fetch(host + '/api/bizsim/state', {headers: {Cookie: 'dsh=authenticated'}});
+  assert.equal(state.status, 503);
+  assert.equal((await state.json()).error, 'BIZSIM_UNCONFIGURED');
+  const rental = await fetch(host + '/api/bizsim/rental/config', {headers: {Cookie: 'dsh=authenticated'}});
+  assert.deepEqual(await rental.json(), {ok: true, confirmationUrl: null});
+
+  // 随包前端：未认证 401；入口页与白名单资产可取；条件请求 304；白名单外与目录穿越 404。
+  const anon = await fetch(host + '/fw/fw.html');
+  assert.equal(anon.status, 401);
+  const page = await fetch(host + '/fw/fw.html', {headers: {Cookie: 'dsh=authenticated'}});
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get('content-type'), /^text\/html/);
+  assert.match(await page.text(), /src="fw-loop\.js"/);
+  const asset = await fetch(host + '/fw/fw-loop.js', {headers: {Cookie: 'dsh=authenticated'}});
+  assert.equal(asset.status, 200);
+  assert.match(asset.headers.get('content-type'), /^text\/javascript/);
+  const etag = asset.headers.get('etag');
+  await asset.text();
+  const conditional = await fetch(host + '/fw/fw-loop.js', {headers: {'if-none-match': etag, Cookie: 'dsh=authenticated'}});
+  assert.equal(conditional.status, 304);
+  await conditional.text();
+  const unknown = await fetch(host + '/fw/unknown.js', {headers: {Cookie: 'dsh=authenticated'}});
+  assert.equal(unknown.status, 404);
+  await unknown.text();
+  const traversal = await fetch(host + '/fw/..%2Findex.js', {headers: {Cookie: 'dsh=authenticated'}});
+  assert.equal(traversal.status, 404);
+  await traversal.text();
 });

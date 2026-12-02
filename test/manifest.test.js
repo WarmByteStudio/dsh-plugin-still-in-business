@@ -35,8 +35,28 @@ test('files 清单与 engines 声明真实且与代码一致', async () => {
   for (const file of pkg.files) {
     assert.ok(existsSync(fileURLToPath(new URL(file, root))), `files 缺文件：${file}`);
   }
+  assert.ok(pkg.files.includes('browser'), 'files 必须包含随包前端目录 browser/');
   assert.equal(pkg.engines?.node, '>=24', '必须声明 Node >= 24');
   const pinned = /DSH (0\.\d+\.\d+-rc\.\d+)/.exec(read('native-runner.js'))?.[1];
   assert.ok(pinned, 'native-runner 必须钉住一个 DSH 引擎版本');
   assert.equal(pkg.engines?.dsh, pinned, 'engines.dsh 必须与 native-runner 钉住的版本一致');
+});
+
+test('随包前端：入口页引用相对路径，资产齐全，且与 index.js 白名单一致', async () => {
+  const page = read('browser/fw.html');
+  const refs = [...page.matchAll(/(?:src|href)="([^"]+)"/g)].map((match) => match[1]);
+  assert.ok(refs.length >= 15, '入口页应引用完整的前端资产集');
+  for (const ref of refs) {
+    assert.ok(!ref.startsWith('/'), '资产引用必须是相对路径（随 /fw 前缀挂载）：' + ref);
+    assert.ok(existsSync(fileURLToPath(new URL('browser/' + ref, root))), 'browser/ 缺少被引用资产：' + ref);
+  }
+  for (const required of ['fw-shell.css', 'fw-server-state.js', 'fw-three.min.js']) {
+    assert.ok(refs.includes(required), '入口页缺少关键资产：' + required);
+  }
+  // index.js 的分发白名单必须覆盖入口页引用的每个文件（白名单外 404 是安全边界）。
+  const plugin = await import('../index.js');
+  const whitelist = plugin.frontFiles ?? null;
+  assert.ok(whitelist, 'index.js 必须导出 frontFiles 白名单供守卫核对');
+  for (const ref of refs) assert.ok(whitelist.has(ref), '分发白名单缺少入口页引用：' + ref);
+  assert.ok(whitelist.has('fw.html'), '白名单必须包含入口页 fw.html');
 });
