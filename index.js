@@ -1,0 +1,207 @@
+import path from 'node:path';
+import {createRentalAdviser} from './adviser.js';
+
+export const name = 'founders-way';
+export const inject = ['webServer', 'connection'];
+
+const route = '/api/bizsim';
+const maxBodyBytes = 16 * 1024;
+const responseHeaders = {
+  'Content-Type': 'application/json; charset=utf-8',
+  'Cache-Control': 'private, no-store',
+  'X-Content-Type-Options': 'nosniff',
+};
+
+function reply(response, status, code, message) {
+  response.writeHead(status, responseHeaders);
+  response.end(JSON.stringify({ ok: false, error: code, message }));
+}
+
+function serviceOrigin(value) {
+  try {
+    const url = new URL(value);
+    if (['http:', 'https:'].includes(url.protocol) && url.href === url.origin + '/') {
+      return url.origin;
+    }
+  } catch {
+    // An unavailable configuration leaves the route closed.
+  }
+  return null;
+}
+
+function rentalConfirmationUrl(value, host) {
+  try {
+    const url = new URL(value);
+    const instance = new URL('http://' + host);
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    const secure = url.protocol === 'https:' || (url.protocol === 'http:' && local);
+    if (secure && url.hostname !== instance.hostname && url.pathname === '/bizsim/rental' &&
+        !url.username && !url.password && !url.search && !url.hash) return url.href;
+  } catch {
+    // No approval link is advertised unless the origin is usable.
+  }
+  return null;
+}
+
+function destination(rawPath, method) {
+  if (!rawPath?.startsWith(route + '/') || /[?#]/.test(rawPath)) return null;
+  const path = rawPath.slice(route.length);
+  if (path === '/action') return { method: 'POST', path };
+  if (path === '/observations') return { method: 'POST', path };
+  if (path === '/panel/config') return { method: 'GET', path, local: 'panelConfig' };
+  if (path === '/rental/config') return { method: 'GET', path, local: 'config' };
+  if (path === '/customer/config') return { method: 'GET', path, local: 'customerConfig' };
+  if (path === '/adviser/jobs') return { method: method === 'POST' ? 'POST' : 'GET', path, local: 'adviser' };
+  if (path === '/adviser/profile') return { method: method === 'POST' ? 'POST' : 'GET', path, local: 'adviser' };
+  if (/^\/adviser\/jobs\/[a-f0-9-]{36}\/file$/.test(path)) return { method: 'GET', path, local: 'adviser' };
+  if (/^\/adviser\/jobs\/[a-f0-9-]{36}\/stage$/.test(path)) return { method: 'POST', path, local: 'adviser' };
+  // 广场/信箱已退役：插件不再代理 plaza/inbox/posts。
+  if (path === '/state') return { method: 'GET', path };
+  return null;
+}
+
+async function readBody(request) {
+  if (Number(request.headers['content-length']) > maxBodyBytes) {
+    request.resume();
+    return null;
+  }
+  const chunks = [];
+  let length = 0;
+  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+    length += chunk.length;
+    if (length > maxBodyBytes) {
+      request.resume();
+      return null;
+    }
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks, length);
+}
+
+export function apply(ctx) {
+  const origin = serviceOrigin(process.env.BIZSIM_SERVICE_URL);
+  const rawPanelOrigin = process.env.BIZSIM_PANEL_ORIGIN;
+  const panelConfigured = typeof rawPanelOrigin === 'string' && rawPanelOrigin.trim() !== '';
+  const panelOrigin = panelConfigured ? serviceOrigin(rawPanelOrigin.trim()) : origin;
+  const token = process.env.BIZSIM_INSTANCE_TOKEN;
+  const confirmationAddress = process.env.BIZSIM_RENTAL_CONFIRM_URL;
+  const available = origin && /^[a-zA-Z0-9_-]{32,256}$/.test(token ?? '');
+  const dshHome = process.env.DSH_HOME;
+  const adviserRoot = process.env.BIZSIM_ADVISER_DATA_DIR || (dshHome && path.join(dshHome, 'bizsim', 'rental-adviser'));
+  const instanceHeaders = {Authorization: 'Bearer ' + token, Accept: 'application/json'};
+  async function customerData(endpoint, data) {
+    const upstream = await fetch(origin + '/api/sim' + endpoint, {
+      method: data ? 'POST' : 'GET',
+      headers: data ? {...instanceHeaders, 'Content-Type':'application/json'} : instanceHeaders,
+      body: data ? JSON.stringify(data) : undefined,
+      redirect: 'error',
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!upstream.ok) throw new Error('Business state or draft handoff is not available.');
+    return upstream.json();
+  }
+  if (available && !adviserRoot) {
+    // Without an explicit data directory the adviser panel silently disappears; say why.
+    console.warn('[founders-way] adviser disabled: set BIZSIM_ADVISER_DATA_DIR or DSH_HOME to enable the rental adviser.');
+  }
+  const adviser = available && adviserRoot ? createRentalAdviser({
+    dataDir: path.resolve(adviserRoot),
+    getState: () => customerData('/state'),
+    getCustomerContext: ({orderId}) => customerData('/customer/orders/' + encodeURIComponent(orderId) + '/context'),
+    stageCustomerArtifact: ({orderId, round, jobId, text, sha256, execution}) =>
+      customerData('/customer/artifacts', {orderId, round, jobId, text, sha256, execution}),
+  }) : null;
+
+  async function handler(request, response) {
+    // A custom webServer route does not inherit the native /api carrier's admission check.
+    const rejection = ctx.connection.requestRejection(request);
+    if (rejection) return reply(response, rejection, 'DSH_ADMISSION', '请通过当前 DSH 登录入口进入商业模拟。');
+    if (!available) return reply(response, 503, 'BIZSIM_UNCONFIGURED', '当前 DSH 实例尚未连接商业模拟。');
+
+    const endpoint = destination(request.url, request.method);
+    if (!endpoint) return reply(response, 404, 'NOT_FOUND', '找不到这个接口。');
+    if (request.method !== endpoint.method) return reply(response, 405, 'METHOD', '此接口未提供这种操作。');
+
+    // Derive authentication from this Host instance. No browser identity, credential or cookie is forwarded.
+    const headers = {...instanceHeaders};
+    try {
+      let body;
+      if (endpoint.method === 'POST') {
+        // Native admission checks incoming Origin when present. For mutations it must be present.
+        if (!request.headers.origin) return reply(response, 403, 'ORIGIN', '请从商业模拟面板提交操作。');
+        const contentType = request.headers['content-type']?.split(';')[0].trim().toLowerCase();
+        if (contentType !== 'application/json') return reply(response, 415, 'TYPE', '请使用 JSON 提交。');
+        body = await readBody(request);
+        if (body === null) return reply(response, 413, 'TOO_LARGE', '提交的内容过长。');
+        headers['Content-Type'] = 'application/json';
+        headers.Origin = origin;
+      }
+
+      if (['config','customerConfig'].includes(endpoint.local)) {
+        const confirmationUrl = rentalConfirmationUrl(confirmationAddress, request.headers.host);
+        const root = confirmationUrl && new URL(confirmationUrl).origin;
+        const config = endpoint.local === 'config' ? {confirmationUrl} : {
+          confirmationUrl: root ? root + '/bizsim/customer' : null,
+          courseUrl: root ? root + '/bizsim/classroom' : null,
+        };
+        response.writeHead(200, responseHeaders);
+        return response.end(JSON.stringify({ok: true, ...config}));
+      }
+      if (endpoint.local === 'panelConfig') {
+        if (!panelOrigin) {
+          return reply(response, 503, 'PANEL_UNCONFIGURED', '商业模拟面板地址配置无效。');
+        }
+        // 托管帧地址优先使用浏览器可达的 BIZSIM_PANEL_ORIGIN（容器内 BIZSIM_SERVICE_URL
+        // 可能是内网地址，无法直接供浏览器 iframe 加载 /fw?server=1）；
+        // 未配置时回退到 BIZSIM_SERVICE_URL 同源，禁止面板自行猜测或 fallback 到其它路径。
+        response.writeHead(200, responseHeaders);
+        return response.end(JSON.stringify({ok: true, panelUrl: panelOrigin + '/fw?server=1'}));
+      }
+      if (endpoint.local === 'adviser') {
+        if (!adviser) return reply(response, 503, 'ADVISER_UNCONFIGURED', '当前实例尚未配置幕僚工作区。');
+        const input = new Request('https://dsh.bizsim.invalid' + request.url, {
+          method: endpoint.method,
+          headers: body ? {'Content-Type': 'application/json'} : {},
+          body,
+        });
+        const output = await adviser.handle(input);
+        const contentType = output.headers.get('content-type');
+        const artifact = contentType?.startsWith('text/plain') && endpoint.path.endsWith('/file');
+        const name = output.headers.get('content-disposition') === 'inline; filename="delivery.md"' ? 'delivery.md' : 'comparison.md';
+        response.writeHead(output.status, {
+          ...responseHeaders,
+          ...(artifact ? {
+            'Content-Type': 'text/plain; charset=utf-8',
+            'Content-Disposition': `inline; filename="${name}"`,
+            'Content-Security-Policy': "default-src 'none'; sandbox",
+          } : {}),
+        });
+        return response.end(Buffer.from(await output.arrayBuffer()));
+      }
+
+      const upstream = await fetch(origin + '/api/sim' + endpoint.path, {
+        method: endpoint.method,
+        headers,
+        body,
+        redirect: 'error',
+        signal: AbortSignal.timeout(10_000),
+      });
+      if (!/^application\/json(?:\s*;|$)/i.test(upstream.headers.get('content-type') ?? '')) {
+        return reply(response, 502, 'BIZSIM_RESPONSE', '商业模拟服务返回了无法读取的响应。');
+      }
+      const text = await upstream.text();
+      response.writeHead(upstream.status, responseHeaders);
+      response.end(text);
+    } catch {
+      if (!response.headersSent) reply(response, 502, 'BIZSIM_UNAVAILABLE', '暂时无法连接商业模拟，请稍后重试。');
+    }
+  }
+
+  ctx.effect(() => {
+    const unregister = ctx.webServer.register({ kind: 'prefix', path: route, handler });
+    return () => {
+      unregister();
+      void adviser?.close();
+    };
+  }, 'founders-way: authenticated player API');
+}
