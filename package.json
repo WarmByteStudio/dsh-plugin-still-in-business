@@ -27,7 +27,8 @@
     "client.js",
     "cordis.patch.yml",
     "adviser.js",
-    "native-runner.js"
+    "native-runner.js",
+    "browser"
   ],
   "scripts": {
     "test": "node --test test/*.test.js"

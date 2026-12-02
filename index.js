@@ -1,10 +1,14 @@
 import path from 'node:path';
+import {createHash} from 'node:crypto';
+import {readFile} from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
 import {createRentalAdviser} from './adviser.js';
 
 export const name = 'founders-way';
 export const inject = ['webServer', 'connection'];
 
 const route = '/api/bizsim';
+const frontRoute = '/fw';
 const maxBodyBytes = 16 * 1024;
 const responseHeaders = {
   'Content-Type': 'application/json; charset=utf-8',
@@ -78,6 +82,42 @@ async function readBody(request) {
   return Buffer.concat(chunks, length);
 }
 
+// 单机前端：browser/ 内随包分发的 Founder's Way 玩家前端（AGPL-3.0，见 browser/PROVENANCE.md）。
+// 只按精确文件名白名单分发；白名单外（含目录穿越与未知路径）一律 404。
+const frontDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'browser');
+export const frontFiles = new Set([
+  'fw.html', 'fw-adapter.js', 'fw-config.js', 'fw-content-mentor.js', 'fw-economy.js',
+  'fw-grid.js', 'fw-hud-menus.js', 'fw-i18n.js', 'fw-idea-career.js', 'fw-loop.js',
+  'fw-operating-model.js', 'fw-scene3d.js', 'fw-server-state.js', 'fw-shell.css',
+  'fw-sim-world.js', 'fw-sound.js', 'fw-state.js', 'fw-three.min.js', 'fw-windows.js',
+]);
+const frontTypes = {'.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8'};
+const frontCache = new Map();
+async function frontAsset(name) {
+  if (!frontFiles.has(name)) return null;
+  if (!frontCache.has(name)) {
+    const body = await readFile(path.join(frontDir, name));
+    frontCache.set(name, {
+      body,
+      etag: '"' + createHash('sha256').update(body).digest('hex').slice(0, 32) + '"',
+      type: frontTypes[path.extname(name)] ?? 'application/octet-stream',
+    });
+  }
+  return frontCache.get(name);
+}
+
+function frontName(rawRest) {
+  const rest = rawRest.split('?')[0];
+  if (rest === '' || rest === '/') return 'fw.html';
+  if (!rest.startsWith('/') || rest.slice(1).includes('/')) return null;
+  try {
+    const name = decodeURIComponent(rest.slice(1));
+    return name.includes('/') || name.includes('\\') ? null : name;
+  } catch {
+    return null;
+  }
+}
+
 export function apply(ctx) {
   const origin = serviceOrigin(process.env.BIZSIM_SERVICE_URL);
   const rawPanelOrigin = process.env.BIZSIM_PANEL_ORIGIN;
@@ -112,15 +152,54 @@ export function apply(ctx) {
       customerData('/customer/artifacts', {orderId, round, jobId, text, sha256, execution}),
   }) : null;
 
+  // 面板地址要给浏览器用：本机回环按 http，其余尊重反代声明的 x-forwarded-proto，默认 https。
+  function requestBase(request) {
+    const host = request.headers.host || 'localhost';
+    let local = true;
+    try {
+      local = ['localhost', '127.0.0.1', '[::1]'].includes(new URL('http://' + host).hostname);
+    } catch {
+      local = true;
+    }
+    const proto = request.headers['x-forwarded-proto']?.split(',')[0].trim() || (local ? 'http' : 'https');
+    return proto + '://' + host;
+  }
+
+  async function frontHandler(request, response) {
+    const rejection = ctx.connection.requestRejection(request);
+    if (rejection) return reply(response, rejection, 'DSH_ADMISSION', '请通过当前 DSH 登录入口进入商业模拟。');
+    if (request.method !== 'GET' && request.method !== 'HEAD') return reply(response, 405, 'METHOD', '此接口未提供这种操作。');
+    if (!request.url.startsWith(frontRoute) ||
+        (request.url.length !== frontRoute.length && request.url[frontRoute.length] !== '/')) {
+      return reply(response, 404, 'NOT_FOUND', '找不到这个资源。');
+    }
+    const asset = await frontAsset(frontName(request.url.slice(frontRoute.length)));
+    if (!asset) return reply(response, 404, 'NOT_FOUND', '找不到这个资源。');
+    if (request.headers['if-none-match'] === asset.etag) {
+      response.writeHead(304, {ETag: asset.etag});
+      return response.end();
+    }
+    response.writeHead(200, {
+      'Content-Type': asset.type,
+      'Content-Length': asset.body.length,
+      ETag: asset.etag,
+      'Cache-Control': 'no-cache',
+    });
+    return response.end(request.method === 'HEAD' ? undefined : asset.body);
+  }
+
   async function handler(request, response) {
     // A custom webServer route does not inherit the native /api carrier's admission check.
     const rejection = ctx.connection.requestRejection(request);
     if (rejection) return reply(response, rejection, 'DSH_ADMISSION', '请通过当前 DSH 登录入口进入商业模拟。');
-    if (!available) return reply(response, 503, 'BIZSIM_UNCONFIGURED', '当前 DSH 实例尚未连接商业模拟。');
 
     const endpoint = destination(request.url, request.method);
     if (!endpoint) return reply(response, 404, 'NOT_FOUND', '找不到这个接口。');
     if (request.method !== endpoint.method) return reply(response, 405, 'METHOD', '此接口未提供这种操作。');
+    // 单机模式（未配置服务端）下，面板与租约配置端点照常应答（不依赖上游）；其余端点如实 503。
+    if (!available && !['panelConfig', 'config', 'customerConfig'].includes(endpoint.local)) {
+      return reply(response, 503, 'BIZSIM_UNCONFIGURED', '当前 DSH 实例尚未连接商业模拟服务端。');
+    }
 
     // Derive authentication from this Host instance. No browser identity, credential or cookie is forwarded.
     const headers = {...instanceHeaders};
@@ -148,14 +227,22 @@ export function apply(ctx) {
         return response.end(JSON.stringify({ok: true, ...config}));
       }
       if (endpoint.local === 'panelConfig') {
-        if (!panelOrigin) {
+        // 面板地址双模：显式配置的 BIZSIM_PANEL_ORIGIN 非法时 fail-closed（不悄悄回落）；
+        // 配置了可用服务端就进服务端权威模式（/fw?server=1，经济与身份在服务端）；
+        // 什么都没配就是单机模式——用插件自带前端（/fw/fw.html），本地引擎加浏览器存档。
+        if (panelConfigured && !panelOrigin) {
           return reply(response, 503, 'PANEL_UNCONFIGURED', '商业模拟面板地址配置无效。');
         }
-        // 托管帧地址优先使用浏览器可达的 BIZSIM_PANEL_ORIGIN（容器内 BIZSIM_SERVICE_URL
-        // 可能是内网地址，无法直接供浏览器 iframe 加载 /fw?server=1）；
-        // 未配置时回退到 BIZSIM_SERVICE_URL 同源，禁止面板自行猜测或 fallback 到其它路径。
+        if (panelOrigin) {
+          response.writeHead(200, responseHeaders);
+          return response.end(JSON.stringify({ok: true, mode: 'server', panelUrl: panelOrigin + '/fw?server=1'}));
+        }
+        if (available) {
+          response.writeHead(200, responseHeaders);
+          return response.end(JSON.stringify({ok: true, mode: 'server', panelUrl: origin + '/fw?server=1'}));
+        }
         response.writeHead(200, responseHeaders);
-        return response.end(JSON.stringify({ok: true, panelUrl: panelOrigin + '/fw?server=1'}));
+        return response.end(JSON.stringify({ok: true, mode: 'local', panelUrl: requestBase(request) + frontRoute + '/fw.html'}));
       }
       if (endpoint.local === 'adviser') {
         if (!adviser) return reply(response, 503, 'ADVISER_UNCONFIGURED', '当前实例尚未配置幕僚工作区。');
@@ -198,10 +285,12 @@ export function apply(ctx) {
   }
 
   ctx.effect(() => {
-    const unregister = ctx.webServer.register({ kind: 'prefix', path: route, handler });
+    const unregisterApi = ctx.webServer.register({ kind: 'prefix', path: route, handler });
+    const unregisterFront = ctx.webServer.register({ kind: 'prefix', path: frontRoute, handler: frontHandler });
     return () => {
-      unregister();
+      unregisterApi();
+      unregisterFront();
       void adviser?.close();
     };
-  }, 'founders-way: authenticated player API');
+  }, 'founders-way: authenticated player API and bundled front end');
 }
