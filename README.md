@@ -98,6 +98,27 @@ dsh plugin add https://github.com/winston003/dsh-plugin-founders-way
 | `DSH_ADVISER_BIN` / `DSH_ADVISER_MODEL` | 否 | 幕僚原生执行的二进制与模型（缺省 `dsh` / 引擎钉住版本） |
 | `OPENAI_API_KEY` / `OPENAI_BASE_URL` | 幕僚需要 | 幕僚任务的模型路由 |
 
+### 部署裁剪（特性开关，可选）
+
+同一份前端，部署方按需屏蔽入口与模块——**不配就是全量**（社区默认形态）：
+
+```sh
+# 内联 JSON
+FOUNDERS_WAY_CONFIG='{"disabledFeatures":["ideaLab","scout"],"disabledModules":["pitch","log"]}'
+# 或配置文件
+FOUNDERS_WAY_CONFIG_FILE=/path/to/fw.config.json
+```
+
+| 键 | 可选值 | 屏蔽什么 |
+| :--- | :--- | :--- |
+| `disabledFeatures` | `ideaLab` `scout` `goals` `mentor` | 测试我的想法 / 侦察模式 / 目标面板 / 玩法说明 |
+| `disabledModules` | `product` `validate` `market` `finance` `team` `hire` `office` `build` `pitch` `log` | 对应经营模块的入口（dock 与统计条同步收起） |
+
+非法配置（坏 JSON、未知键）一律 **fail-open 到全量**并打日志——裁剪是运营偏好，
+不该让部署起不来，也不能让拼写错误悄悄失效。开关以 `fw-features.js` 随请求生成
+（配置行 + 引导脚本），改配置重启宿主即生效。后续从上游原版回归的内容
+（引导剧情、每日挑战、求职档案等）会注册为新的开关键，默认开放。
+
 ## 6. 安全模型
 
 - **复用宿主准入门**：每个请求先过宿主的 `connection.requestRejection`；

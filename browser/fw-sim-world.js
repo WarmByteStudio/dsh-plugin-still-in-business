@@ -190,6 +190,11 @@ function renderGoals() {
   // 怎么考虑：原逻辑直接读 S.trial / S.challenge / S.quests / S.qdone，耦合 FW 内部状态字段；
   // 做了什么改变：改为通过 FWUI.goals() 获取只读视图模型 g，DOM 渲染逻辑只认 g 的结构；
   // 为什么：为后续把目标/合同任务投影到左侧 #goals 面板预留统一数据契约。
+  if (window.FW_FEATURES && FW_FEATURES.off('goals')) {
+    const card = document.getElementById('goals');
+    if (card) card.hidden = true;
+    return;
+  }
   const g = typeof FWUI !== 'undefined' ? FWUI.goals() : null;
   if (!g) return;
   const c = g.challenge, tr = g.trial;

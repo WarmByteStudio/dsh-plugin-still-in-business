@@ -237,4 +237,42 @@ test('standalone mode: the bundled front end is served with a strict whitelist a
   const traversal = await fetch(host + '/fw/..%2Findex.js', {headers: {Cookie: 'dsh=authenticated'}});
   assert.equal(traversal.status, 404);
   await traversal.text();
+
+  // 特性开关文件：默认配置为空（全量），配置行在前、引导脚本在后。
+  const features = await fetch(host + '/fw/fw-features.js', {headers: {Cookie: 'dsh=authenticated'}});
+  assert.equal(features.status, 200);
+  const featuresText = await features.text();
+  assert.match(featuresText, /^window\.__FW_CONFIG__=\{"disabledFeatures":\[\],"disabledModules":\[\]\};/);
+  assert.match(featuresText, /FW_FEATURES/);
+});
+
+test('deployment config: FOUNDERS_WAY_CONFIG reaches the generated features file', async t => {
+  const saved = process.env.FOUNDERS_WAY_CONFIG;
+  process.env.FOUNDERS_WAY_CONFIG = '{"disabledFeatures":["ideaLab","scout"],"disabledModules":["pitch"]}'; 
+  t.after(() => {
+    if (saved === undefined) delete process.env.FOUNDERS_WAY_CONFIG;
+    else process.env.FOUNDERS_WAY_CONFIG = saved;
+  });
+  const { promise: hostPromise, routes } = hostWithRoutes(t);
+  const host = await hostPromise;
+  apply({
+    connection: {
+      requestRejection(request) {
+        if (request.headers.cookie !== 'dsh=authenticated') return 401;
+      },
+    },
+    effect(register) { register(); },
+    webServer: { register(value) { routes.push(value); } },
+  });
+  const features = await fetch(host + '/fw/fw-features.js', {headers: {Cookie: 'dsh=authenticated'}});
+  assert.equal(features.status, 200);
+  const text = await features.text();
+  assert.match(text, /window\.__FW_CONFIG__=\{"disabledFeatures":\["ideaLab","scout"\],"disabledModules":\["pitch"\]\};/);
+  assert.match(text, /FW_FEATURES/);
+  // 配置只进开关文件；入口页保持静态。
+  const page = await fetch(host + '/fw/fw.html', {headers: {Cookie: 'dsh=authenticated'}});
+  assert.equal(page.status, 200);
+  const html = await page.text();
+  assert.ok(!html.includes('__FW_CONFIG__'), '入口页不应被注入配置');
+  assert.match(html, /src="fw-features\.js"/);
 });

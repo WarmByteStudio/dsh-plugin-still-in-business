@@ -287,19 +287,23 @@ function renderTitle() {
   const b = (act, ic, label, sub, main) => `<button class="tb${main ? ' main' : ''}" data-t="${act}"><i>${ic}</i><span>${label}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
   // [已注释: FW Daily 每日猜生死、Challenges 固定挑战赛、Profile 求职简历与 Leaderboard 本地榜按钮]
   // 原因: 已商议将其注释留存；保留 Quick 想法快测、New game、Scout 侦察模式、Load、Settings、How to play。
+  const feat = window.FW_FEATURES || { off: () => false };
   tbtns.innerHTML = (g ? b('continue', '▶️', 'Continue', `${esc(g.name)} · day ${g.day} · ${money(g.cash)}`, true) : '')
-    + b('quick', '⚡', 'Test my idea', 'Is it profitable in 100 futures?', !g)
+    + (feat.off('ideaLab') ? '' : b('quick', '⚡', 'Test my idea', 'Is it profitable in 100 futures?', !g))
     + b('new', '➕', 'New game', g ? '' : 'Start your first company')
-    + b('scout', '🕵️', 'Scout mode', 'Judge startups like an investor')
+    + (feat.off('scout') ? '' : b('scout', '🕵️', 'Scout mode', 'Judge startups like an investor'))
     // [已删: Daily / trials 标题页按钮与 profile / ranking 迷你入口] 停用。
-    + `<div class="tmini">${[n ? ['load', '🗂️ Load'] : null, ['settings', '⚙️ Settings'], ['howto', '❓ How to play']].filter(Boolean).map(([k, l]) => `<button data-t="${k}">${l}</button>`).join('')}</div>`;
+    + `<div class="tmini">${[n ? ['load', '🗂️ Load'] : null, ['settings', '⚙️ Settings'], feat.off('mentor') ? null : ['howto', '❓ How to play']].filter(Boolean).map(([k, l]) => `<button data-t="${k}">${l}</button>`).join('')}</div>`;
 }
 function titlePanel(title, html) {
   tsetb.classList.remove('wide'); tsetb.innerHTML = `<h2>${title}</h2>${html}<div class="mbtns"><button class="btn" data-tclose>Close</button></div>`;
   tset.hidden = false;
 }
+const TITLE_FEATURE = { quick: 'ideaLab', scout: 'scout', howto: 'mentor' };
 tbtns.addEventListener('click', e => {
   const t = e.target.closest('[data-t]'); if (!t) return;
+  const gated = TITLE_FEATURE[t.dataset.t];
+  if (gated && window.FW_FEATURES && FW_FEATURES.off(gated)) return;
   switch (t.dataset.t) {
     case 'continue': { const g = lastGame(); if (g !== S) loadProject(g.id); hideTitle(); if (!document.getElementById('modal').hidden || modalQ.length) showModal(); break; }
     case 'new': case 'load': case 'scout':

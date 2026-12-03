@@ -59,4 +59,23 @@ test('随包前端：入口页引用相对路径，资产齐全，且与 index.j
   assert.ok(whitelist, 'index.js 必须导出 frontFiles 白名单供守卫核对');
   for (const ref of refs) assert.ok(whitelist.has(ref), '分发白名单缺少入口页引用：' + ref);
   assert.ok(whitelist.has('fw.html'), '白名单必须包含入口页 fw.html');
+  const firstScript = /<script defer src="([^"]+)"><\/script>/.exec(page)?.[1];
+  assert.equal(firstScript, 'fw-features.js', 'fw-features.js 必须是第一个脚本（先于所有消费方加载）');
+});
+
+test('部署裁剪配置解析：默认全量、非法输入 fail-open、合法键收敛', async () => {
+  const { resolveFrontConfig } = await import('../index.js');
+  const none = resolveFrontConfig({});
+  assert.deepEqual(none.config, { disabledFeatures: [], disabledModules: [] });
+  assert.equal(none.error, undefined);
+  const ok = resolveFrontConfig({ FOUNDERS_WAY_CONFIG: '{"disabledFeatures":["ideaLab"],"disabledModules":["pitch","log"]}' });
+  assert.deepEqual(ok.config, { disabledFeatures: ['ideaLab'], disabledModules: ['pitch', 'log'] });
+  for (const bad of ['not-json', '{"disabledFeatures":["nope"]}', '{"disabledModules":"log"}', '{"unknown":[]}']) {
+    const r = resolveFrontConfig({ FOUNDERS_WAY_CONFIG: bad });
+    assert.ok(r.error, '非法配置应报错：' + bad);
+    assert.deepEqual(r.config, { disabledFeatures: [], disabledModules: [] });
+  }
+  const missing = resolveFrontConfig({ FOUNDERS_WAY_CONFIG_FILE: '/nonexistent/fw.config.json' });
+  assert.equal(missing.error, 'CONFIG_FILE_UNREADABLE');
+  assert.deepEqual(missing.config, { disabledFeatures: [], disabledModules: [] });
 });

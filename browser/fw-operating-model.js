@@ -85,6 +85,7 @@ const FW_MODEL = (() => {
   }
 
   function canOpen(windowKey) {
+    if (window.FW_FEATURES && FW_FEATURES.moduleOff(windowKey)) return false;
     return has(WINDOW_CAPABILITY[windowKey]);
   }
 
@@ -162,6 +163,7 @@ const FW_MODEL = (() => {
     if (typeof document === 'undefined') return;
     document.querySelectorAll('[data-w]').forEach(element => {
       const key = element.dataset.w;
+      if (window.FW_FEATURES && FW_FEATURES.moduleOff(key)) { element.hidden = true; return; }
       if (WINDOW_CAPABILITY[key] !== undefined) element.hidden = !canOpen(key);
     });
     const buildBtn = document.getElementById('buildBtn');

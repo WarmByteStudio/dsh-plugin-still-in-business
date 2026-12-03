@@ -1,6 +1,7 @@
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {readFile} from 'node:fs/promises';
+import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {createRentalAdviser} from './adviser.js';
 
@@ -87,7 +88,7 @@ async function readBody(request) {
 const frontDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'browser');
 export const frontFiles = new Set([
   'fw.html', 'fw-adapter.js', 'fw-config.js', 'fw-content-mentor.js', 'fw-economy.js',
-  'fw-grid.js', 'fw-hud-menus.js', 'fw-i18n.js', 'fw-idea-career.js', 'fw-loop.js',
+  'fw-features.js', 'fw-grid.js', 'fw-hud-menus.js', 'fw-i18n.js', 'fw-idea-career.js', 'fw-loop.js',
   'fw-operating-model.js', 'fw-scene3d.js', 'fw-server-state.js', 'fw-shell.css',
   'fw-sim-world.js', 'fw-sound.js', 'fw-state.js', 'fw-three.min.js', 'fw-windows.js',
 ]);
@@ -116,6 +117,48 @@ function frontName(rawRest) {
   } catch {
     return null;
   }
+}
+
+// 部署裁剪配置：社区默认全量（什么都不配）；部署方可通过配置屏蔽部分入口与模块。
+// 配置来源（按序）：FOUNDERS_WAY_CONFIG（内联 JSON）→ FOUNDERS_WAY_CONFIG_FILE（文件路径）。
+// 非法配置一律 fail-open 到全量并打日志——裁剪是运营偏好，不该让部署起不来。
+export const FRONT_FEATURE_KEYS = Object.freeze(['ideaLab', 'scout', 'goals', 'mentor']);
+export const FRONT_MODULE_KEYS = Object.freeze(['product', 'validate', 'market', 'finance', 'team', 'hire', 'office', 'build', 'pitch', 'log']);
+const EMPTY_FRONT_CONFIG = Object.freeze({disabledFeatures: [], disabledModules: []});
+
+export function resolveFrontConfig(env) {
+  const empty = () => ({disabledFeatures: [], disabledModules: []});
+  let source = null;
+  if (typeof env.FOUNDERS_WAY_CONFIG === 'string' && env.FOUNDERS_WAY_CONFIG.trim() !== '') {
+    source = env.FOUNDERS_WAY_CONFIG;
+  } else if (typeof env.FOUNDERS_WAY_CONFIG_FILE === 'string' && env.FOUNDERS_WAY_CONFIG_FILE.trim() !== '') {
+    try {
+      source = readFileSync(env.FOUNDERS_WAY_CONFIG_FILE, 'utf8');
+    } catch {
+      return {config: {...EMPTY_FRONT_CONFIG}, error: 'CONFIG_FILE_UNREADABLE'};
+    }
+  }
+  if (source === null) return {config: {...EMPTY_FRONT_CONFIG}};
+  let parsed;
+  try {
+    parsed = JSON.parse(source);
+  } catch {
+    return {config: empty(), error: 'CONFIG_NOT_JSON'};
+  }
+  if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return {config: empty(), error: 'CONFIG_NOT_OBJECT'};
+  for (const key of Object.keys(parsed)) {
+    if (key !== 'disabledFeatures' && key !== 'disabledModules') return {config: empty(), error: 'CONFIG_UNKNOWN_KEY'};
+  }
+  const pick = (key, allowed) => {
+    const list = parsed?.[key];
+    if (list === undefined) return [];
+    if (!Array.isArray(list) || list.some(item => typeof item !== 'string' || !allowed.includes(item))) return null;
+    return [...list];
+  };
+  const disabledFeatures = pick('disabledFeatures', FRONT_FEATURE_KEYS);
+  const disabledModules = pick('disabledModules', FRONT_MODULE_KEYS);
+  if (disabledFeatures === null || disabledModules === null) return {config: empty(), error: 'CONFIG_UNKNOWN_KEY'};
+  return {config: {disabledFeatures, disabledModules}};
 }
 
 export function apply(ctx) {
@@ -152,6 +195,24 @@ export function apply(ctx) {
       customerData('/customer/artifacts', {orderId, round, jobId, text, sha256, execution}),
   }) : null;
 
+  // 部署裁剪配置：解析一次，生成随部署生效的 fw-features.js（前端按开关收起入口与模块）。
+  const frontConfig = resolveFrontConfig(process.env);
+  if (frontConfig.error) {
+    console.warn('[founders-way] ' + frontConfig.error + ': feature configuration ignored, everything stays on.');
+  }
+  const featuresAsset = (async () => {
+    const bootstrap = await frontAsset('fw-features.js');
+    const body = Buffer.concat([
+      Buffer.from('window.__FW_CONFIG__=' + JSON.stringify(frontConfig.config) + ';\n'),
+      bootstrap.body,
+    ]);
+    return {
+      body,
+      etag: '"' + createHash('sha256').update(body).digest('hex').slice(0, 32) + '"',
+      type: frontTypes['.js'],
+    };
+  })();
+
   // 面板地址要给浏览器用：本机回环按 http，其余尊重反代声明的 x-forwarded-proto，默认 https。
   function requestBase(request) {
     const host = request.headers.host || 'localhost';
@@ -173,7 +234,11 @@ export function apply(ctx) {
         (request.url.length !== frontRoute.length && request.url[frontRoute.length] !== '/')) {
       return reply(response, 404, 'NOT_FOUND', '找不到这个资源。');
     }
-    const asset = await frontAsset(frontName(request.url.slice(frontRoute.length)));
+    const name = frontName(request.url.slice(frontRoute.length));
+    // 特性开关文件是动态生成的：部署配置 + 静态引导脚本，配置变更即生效（静态部分仍是白名单资源）。
+    const asset = name === 'fw-features.js'
+      ? await featuresAsset
+      : await frontAsset(name);
     if (!asset) return reply(response, 404, 'NOT_FOUND', '找不到这个资源。');
     if (request.headers['if-none-match'] === asset.etag) {
       response.writeHead(304, {ETag: asset.etag});
