@@ -14,9 +14,9 @@ const state = (over = {}) => ({ esc: x => x, money: c => '¥' + c, g: null, n: 0
 test('内建条目：顺序、continue/load 的动态可见性', () => {
   const S = sandbox();
   const empty = S.visible({}, state());
-  assert.deepEqual(empty.map(e => e.id), ['quick', 'new', 'scout', 'settings', 'howto']);
+  assert.deepEqual(empty.map(e => e.id), ['quick', 'new', 'scout', 'profile', 'settings', 'howto']);
   const withSave = S.visible({}, state({ g: { name: '青禾', day: 28, cash: 47000 }, n: 2 }));
-  assert.deepEqual(withSave.map(e => e.id), ['continue', 'quick', 'new', 'scout', 'load', 'settings', 'howto']);
+  assert.deepEqual(withSave.map(e => e.id), ['continue', 'quick', 'new', 'scout', 'load', 'profile', 'settings', 'howto']);
 });
 
 test('特性开关：ideaLab/scout/mentor 关闭后对应条目消失，其余保留', () => {
@@ -35,7 +35,7 @@ test('渲染：main 主按钮、tmini 分区、sub 函数按状态取值', () =>
   assert.match(html, /class="tb main"/);
   assert.match(html, /青禾 · day 28 · ¥47000/);
   assert.match(html, /<div class="tmini">/);
-  for (const id of ['load', 'settings', 'howto']) assert.match(html, new RegExp(`data-t="${id}"`));
+  for (const id of ['load', 'profile', 'settings', 'howto']) assert.match(html, new RegExp(`data-t="${id}"`));
   assert.ok(html.includes('<button class="tb main" data-t="continue">'), '有存档时 continue 是主按钮');
   assert.ok(html.includes('<button class="tb" data-t="quick">'), '无主按钮标记的 quick 呈普通样式');
 });

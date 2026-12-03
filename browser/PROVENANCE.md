@@ -23,6 +23,9 @@ tobeficv/founders-way          原版游戏（AGPL-3.0，© Felipe Callejas）
   `STILL_IN_BUSINESS_CONFIG_FILE` 生成）。不配置即全量开放。
 - `fw-title-slots.js`（**本插件新增**）：标题页槽位注册表——内建条目与后续恢复模块、
   社区模块走同一注册/渲染/派发协议（`add/visible/render/dispatch`）。
+- **个人资料模块恢复**（上游原版同构）：`computeSkills` / `radarSVG` 骨架接线为完整
+  模块（能力雷达 + 创始人 CV + 资金就绪清单），数据全部本地存取（`STORE + '-profile'`），
+  无任何网络行为；挑战/每日计分通道留待对应模块恢复时接入。
 - 消费点：`fw-operating-model.js`（`canOpen`/`syncSurfaces` 模块显隐）、
   `fw-content-mentor.js`（标题页入口按钮）、`fw-sim-world.js`（目标面板）按
   `FW_FEATURES` 开关收起对应入口；开关关闭时仅隐藏入口，不改经济逻辑。

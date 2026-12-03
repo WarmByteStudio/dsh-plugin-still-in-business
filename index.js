@@ -123,7 +123,7 @@ function frontName(rawRest) {
 // 或把某些入口锁定为常开（用户不可关闭）。
 // 配置来源（按序）：STILL_IN_BUSINESS_CONFIG（内联 JSON）→ STILL_IN_BUSINESS_CONFIG_FILE（文件路径）。
 // 非法配置一律 fail-open 到全量并打日志——裁剪是运营偏好，不该让部署起不来。
-export const FRONT_FEATURE_KEYS = Object.freeze(['ideaLab', 'scout', 'goals', 'mentor']);
+export const FRONT_FEATURE_KEYS = Object.freeze(['profile', 'ideaLab', 'scout', 'goals', 'mentor']);
 export const FRONT_MODULE_KEYS = Object.freeze(['product', 'validate', 'market', 'finance', 'team', 'hire', 'office', 'build', 'pitch', 'log']);
 const EMPTY_FRONT_CONFIG = Object.freeze({disabledFeatures: [], disabledModules: [], lockedFeatures: [], lockedModules: []});
 

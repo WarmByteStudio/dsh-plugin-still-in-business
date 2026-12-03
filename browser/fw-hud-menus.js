@@ -565,19 +565,20 @@ function readCfg(form) {
 function showHome() {
   document.getElementById('modal').hidden = true; modalQ = [];
   document.getElementById('home').hidden = false;
-  if (!['projects', 'new', 'scout'].includes(homeTab)) homeTab = 'projects';
+  if (!['projects', 'new', 'scout', 'profile'].includes(homeTab)) homeTab = 'projects';
   const all = Object.values(allProjects());
   const tabBtn = (k, l) => `<button class="btn ${homeTab === k ? '' : 'sec'}" data-h="${k}">${l}</button>`;
   // [已注释: FW Challenges / Profile / Leaderboard 三个标签页]
   // 原因: 已商议将其注释留存；保留「My projects 我的项目」「New project 新建项目」「Scout 侦察模式」。
   let h = `<p class="logo">Still <span>in Business</span></p><p class="sub">Start in a garage, grow your company, and see whether the idea could work in real life.</p>
-  <div class="hometabs">${tabBtn('projects', '🗂️ My projects')}${tabBtn('new', '➕ New project')}${tabBtn('scout', '🕵️ Scout')}</div>`;
+  <div class="hometabs">${tabBtn('projects', '🗂️ My projects')}${tabBtn('new', '➕ New project')}${tabBtn('scout', '🕵️ Scout')}${tabBtn('profile', '🪪 Profile')}</div>`;
   if (homeTab === 'projects') {
     h += all.length ? all.sort((a, b) => b.created - a.created).map(p => `<div class="proj"><div class="grow"><b>${esc(p.name)}</b> <span class="diff d-${p.preset}">${PRESET_LABEL[p.preset]}</span>${p.over ? ' 💸' : p.won ? ' 🦄' : ''}
       <small>${esc(INDUSTRIES[p.industry].n)} · ${COUNTRIES[p.cfg.country].n} · day ${p.day} · ${p.customers} customers</small></div>
       ${p.over ? '' : `<button class="btn" data-open="${p.id}">Play</button>`}<button class="btn red" data-del="${p.id}" title="Delete">🗑</button></div>`).join('')
       : '<p class="note">No projects yet. Create your first one.</p>';
   } else if (homeTab === 'scout') h += scoutHTML();
+  else if (homeTab === 'profile') h += profileHTML();
   else if (homeTab === 'new') {
     h += newGameHTML();
   }

@@ -301,7 +301,7 @@ tbtns.addEventListener('click', e => {
   if (window.FW_TITLE_SLOTS && FW_TITLE_SLOTS.dispatch(t.dataset.t)) return;
   switch (t.dataset.t) {
     case 'continue': { const g = lastGame(); if (g !== S) loadProject(g.id); hideTitle(); if (!document.getElementById('modal').hidden || modalQ.length) showModal(); break; }
-    case 'new': case 'load': case 'scout':
+    case 'new': case 'load': case 'scout': case 'profile':
       hideTitle(); homeTab = t.dataset.t === 'load' ? 'projects' : t.dataset.t; showHome(); break;
     // [已删: ranking / trials / profile / daily 标题页分支] 停用。
     case 'settings': {
@@ -314,7 +314,7 @@ tbtns.addEventListener('click', e => {
           const off = kind === 'f' ? FW_FEATURES.off(key) : FW_FEATURES.moduleOff(key);
           return `<label class="tsrow chk"><span>${label}${locked ? ' 🔒' : ''}</span><input type="checkbox" data-fwmod="${kind}:${key}" ${off ? '' : 'checked'} ${locked ? 'disabled' : ''} style="width:auto"></label>`;
         };
-        const feats = [['⚡ Idea lab (Test my idea)', 'ideaLab'], ['🕵️ Scout mode', 'scout'], ['🎯 Goals panel', 'goals'], ['❓ How to play', 'mentor']];
+        const feats = [['🪪 Profile (founder CV)', 'profile'], ['⚡ Idea lab (Test my idea)', 'ideaLab'], ['🕵️ Scout mode', 'scout'], ['🎯 Goals panel', 'goals'], ['❓ How to play', 'mentor']];
         const mods = [['🛠️ Product', 'product'], ['🔬 Validate', 'validate'], ['📣 Market', 'market'], ['💰 Finance', 'finance'], ['👥 Team', 'team'], ['🧑‍💼 Hiring', 'hire'], ['🏢 Office', 'office'], ['🔨 Build', 'build'], ['📄 Memo', 'pitch'], ['📜 Log', 'log']];
         modRows = '<div class="tsrow"><span>🧩 Modules</span></div>'
           + feats.map(([l, k]) => row(l, 'f', k)).join('')

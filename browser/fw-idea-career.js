@@ -826,8 +826,41 @@ function radarSVG(sk) {
   return `<svg viewBox="0 0 220 205" width="220" height="205" role="img" aria-label="Skills radar">${[.33, .66, 1].map(f => `<polygon points="${ring(f)}" fill="none" stroke="#d6deeb"/>`).join('')}
     <polygon points="${poly}" fill="#2f7de140" stroke="#2f7de1" stroke-width="2"/>${SKILLS.map(([k, ic], i) => { const [x, y] = pt(i, R + 14); return `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}" text-anchor="middle" font-size="13">${ic}</text>`; }).join('')}</svg>`;
 }
-// [已删: FW 个人求职表单、LinkedIn/Email 收集、加速器/VC 联系门户清单与简历导出（ROLE_FIT / profileData / profileHTML / fundingChecklist / cvMarkdown）]
-// 个人求职档案与外部门户导流已停用；上方 computeSkills() 与 radarSVG() 能力雷达骨架保留。
+// 个人资料恢复（上游原版同构）：玩法统计 → 能力雷达 → 创始人 CV；数据全部本地存取。
+const ROLE_FIT = [['scouting', 'Venture scout / VC analyst', 'You judge startups well: funds hire analysts and run scout programs.'], ['validation', 'Product discovery / UX research', 'You test assumptions before spending: product teams need that.'], ['growth', 'Growth / marketing', 'You grow revenue: startups always hire for growth.'], ['finance', 'Business operations / finance', 'You manage cash and runway carefully.'], ['team', 'Team lead / people ops', 'Your teams stay motivated.']];
+const PROFILE_KEY = STORE + '-profile';
+function profileData() { return store.get(PROFILE_KEY) || { name: '', headline: '', city: '', link: '', open: {}, contact: false, email: '' }; }
+function fundingChecklist(p) {
+  const id = p.idea, tested = AKEYS.filter(k => id.src[k]).length, real = Object.keys(id.real).length;
+  return [[tested >= 6, `${tested}/6 key assumptions tested`], [real >= 3, `${real}/3 real data points`], [!!(id.stress && id.stress.survival >= .5), 'stress test ≥ 50% survival'], [p.customers >= 1, 'first customers'], [!!p.realInterest, '"building it for real" checked']];
+}
+function profileHTML() {
+  const P = profileData(), D = computeSkills(), sk = D.skills, has = Object.keys(sk).length;
+  const fit = ROLE_FIT.filter(([k]) => sk[k] >= 60).sort((a, b) => sk[b[0]] - sk[a[0]]);
+  const ready = Object.values(allProjects()).filter(p => p.idea && !p.over && p.profile === 'founder').map(p => ({ p, c: fundingChecklist(p) }));
+  let h = `<div class="pcard"><div><b>🪪 Your founder profile</b><p class="note" style="margin:2px 0 0">Skills measured from how you actually play: projects and scouting. Export it as a founder CV.</p></div></div>
+    <div class="prof2"><div>${radarSVG(sk)}</div><div class="skl">${SKILLS.map(([k, ic, n]) => `<div class="kv"><span>${ic} ${n}</span><b>${sk[k] != null ? sk[k] : '—'}</b></div>`).join('')}
+    <p class="note">${has ? `From ${D.projects} project${D.projects === 1 ? '' : 's'} and ${D.scout.n || 0} startups judged.` : 'Play a project with an idea, or a scout round to see your stats here.'}</p></div></div>
+    <h4>About you</h4><div class="pform">
+      <label class="f" for="pf-name">Name</label><input type="text" id="pf-name" data-pf="name" maxlength="40" value="${esc(P.name)}">
+      <label class="f" for="pf-head">Headline</label><input type="text" id="pf-head" data-pf="headline" maxlength="90" placeholder="e.g. Engineering student who loves B2B SaaS" value="${esc(P.headline)}">
+      <label class="f" for="pf-city">City / country</label><input type="text" id="pf-city" data-pf="city" maxlength="40" value="${esc(P.city)}">
+      <label class="f" for="pf-link">LinkedIn or website</label><input type="text" id="pf-link" data-pf="link" maxlength="120" value="${esc(P.link)}">
+      <label class="f">Open to</label><div class="qopts">${[['jobs', '💼 Jobs'], ['cofounder', '🤝 Co-founders'], ['funding', '💸 Funding'], ['programs', '🎓 Programs']].map(([k, l]) => `<label><input type="checkbox" data-po="${k}" ${P.open[k] ? 'checked' : ''}>${l}</label>`).join('')}</div>
+      <p class="note">Saved only in this browser for now. Nothing is sent anywhere.</p></div>
+    <div class="mbtns" style="flex-direction:row"><button class="btn" data-x="cv">📋 Copy founder CV</button><button class="btn sec" data-x="cvprint">🖨️ Print CV</button></div>
+    <h4>💼 Roles that match your skills</h4>${fit.length ? fit.map(([k, r, d]) => `<div class="kv"><span><b>${r}</b><br><small class="note">${d}</small></span><b>${sk[k]}</b></div>`).join('') : '<p class="note">Reach 60+ in a skill to see matching roles.</p>'}
+    <h4>💸 Funding readiness</h4>${ready.length ? ready.map(({ p, c }) => `<div class="proj"><div class="grow"><b>${esc(p.name)}</b><small>${c.map(([ok, t]) => (ok ? '✔ ' : '✖ ') + t).join(' · ')}</small></div><button class="btn sec" data-open="${p.id}">Open</button></div>`).join('') : '<p class="note">Create a founder-mode project to see its funding readiness here.</p>'}`;
+  return h;
+}
+function cvMarkdown() {
+  const P = profileData(), D = computeSkills(), sk = D.skills;
+  let t = `# ${P.name || 'Founder'}\n\n${P.headline || ''}${P.city ? `  \n${P.city}` : ''}${P.link ? `  \n${P.link}` : ''}\n\n## Skills (measured in Still in Business)\n\n` + SKILLS.map(([k, ic, n]) => `- ${n}: ${sk[k] != null ? sk[k] + '/100' : 'not measured yet'}`).join('\n');
+  if (D.scout.n) t += `\n\n## Scouting track record\n\n- ${D.scout.n} startups evaluated · level ${D.scout.level.replace(/^\S+ /, '')}\n- Accuracy (Brier): ${D.scout.brier.toFixed(3)} (0 = perfect, 0.25 = coin flip)\n- Biggest-risk spotting: ${pct(D.scout.risk)}`;
+  const ps = Object.values(allProjects()).filter(p => p.idea).sort((a, b) => (b.best || 0) - (a.best || 0)).slice(0, 3);
+  if (ps.length) t += `\n\n## Projects\n\n` + ps.map(p => `- ${p.name} (${INDUSTRIES[p.industry].n}, ${PRESET_LABEL[p.preset]}): day ${p.day}, ${p.customers} customers, best valuation ${money(p.best || 0)}; ${AKEYS.filter(k => p.idea.src[k]).length} assumptions tested`).join('\n');
+  return t + `\n\n_Skills and results come from simulations in Still in Business._\n`;
+}
 
 // ---------------------------------------------------------------------
 // 🎤 PITCH DECK built from your memo
@@ -859,13 +892,15 @@ homebox.addEventListener('click', e => {
   switch (x.dataset.x) {
     case 'deals': x.textContent = '⏳ Finding startups…'; x.disabled = true; setTimeout(newDealFlow, 30); break;
     case 'reveal': x.textContent = '⏳ Simulating a year…'; x.disabled = true; setTimeout(revealDeals, 30); break;
-    // [已删: TRIALS 启动与求职 CV 导出点击入口（trial / cv / cvprint）] 停用。
+    case 'cv': copyText(cvMarkdown(), 'Founder CV'); break;
+    case 'cvprint': printMarkdown(cvMarkdown()); break;
   }
 });
 const profInput = e => {
   const t = e.target;
   // Scout 模式百分比滑块实时显示保留：
   if (t.dataset.p != null) { const l = homebox.querySelector(`[data-pv="${t.dataset.p}"]`); if (l) l.textContent = t.value + '%'; return; }
-  // [已删: FW 个人求职档案 Profile 输入持久化（PROFILE_KEY）] 停用本地求职资料收集。
+  // 个人资料输入回写（全部本地存取）：
+  if (t.dataset.pf || t.dataset.po) { const P = profileData(); if (t.dataset.pf) P[t.dataset.pf] = t.value; else P.open[t.dataset.po] = t.checked; store.set(PROFILE_KEY, P); }
 };
 homebox.addEventListener('input', profInput); homebox.addEventListener('change', profInput);

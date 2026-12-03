@@ -119,7 +119,7 @@ STILL_IN_BUSINESS_CONFIG_FILE=/path/to/config.json
 
 | 键 | 可选值 | 屏蔽什么 |
 | :--- | :--- | :--- |
-| `disabledFeatures` | `ideaLab` `scout` `goals` `mentor` | 测试我的想法 / 侦察模式 / 目标面板 / 玩法说明 |
+| `disabledFeatures` | `profile` `ideaLab` `scout` `goals` `mentor` | 创始人资料 / 测试我的想法 / 侦察模式 / 目标面板 / 玩法说明 |
 | `disabledModules` | `product` `validate` `market` `finance` `team` `hire` `office` `build` `pitch` `log` | 对应经营模块的入口（dock 与统计条同步收起） |
 | `lockedFeatures` / `lockedModules` | 同上键位 | 锁定为**常开**：玩家无法在客户端关闭（课堂/竞技场景用） |
 

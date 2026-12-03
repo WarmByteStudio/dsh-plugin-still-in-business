@@ -56,6 +56,7 @@
     sub: st => st.g ? '' : 'Start your first company' });
   S.add({ id: 'scout', icon: '🕵️', label: 'Scout mode', sub: 'Judge startups like an investor', section: 'main', order: 40, feature: 'scout' });
   S.add({ id: 'load', label: '🗂️ Load', section: 'mini', order: 60, when: st => st.n > 0 });
+  S.add({ id: 'profile', label: '🪪 Profile', section: 'mini', order: 65, feature: 'profile' });
   S.add({ id: 'settings', label: '⚙️ Settings', section: 'mini', order: 70 });
   S.add({ id: 'howto', label: '❓ How to play', section: 'mini', order: 80, feature: 'mentor' });
 })();
