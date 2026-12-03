@@ -104,6 +104,56 @@ STILL_IN_BUSINESS_CONFIG_FILE=/path/to/config.json
 不该让部署起不来，也不能让拼写错误悄悄失效。开关以 `fw-features.js` 随请求生成
 （配置行 + 引导脚本），改配置重启宿主即生效。
 
+### 文案覆盖（可选）
+
+部署方可以替换标题页与界面标签的文字，不用改前端文件：
+
+```json
+// deployment.json（与 service / features 并列的第三个顶层键）
+{
+  "ui": {
+    "copy": {
+      "title.line1": "活过",
+      "title.line2": "第一年",
+      "title.tag": "一家车库公司的 365 天：用产品、客户和现金跑完一个经营季。",
+      "cash": "现金余额",
+      "win.finance": "收支"
+    }
+  }
+}
+```
+
+或环境变量 `STILL_IN_BUSINESS_UI='{"copy":{"title.tag":"..."}}'`（**env 永远覆盖 deployment.json**）。
+
+可用键（白名单，`lib/ui-config.mjs` 的 `COPY_KEYS`，与页面的 `data-fw-label` 一一对应，有测试断言）：
+
+| 键 | 位置 |
+| :--- | :--- |
+| `title.line1` / `title.line2` | 开局页品牌字两行 |
+| `title.tag` | 开局页副标题 |
+| `title.version` | 版本行（`Prototype v19 · …`） |
+| `splash.tag` / `document.title` | 开屏标语 / 浏览器标签 |
+| `cash` `mrr` `customers` `quality` `valuation` | 顶部统计条 |
+| `product` `validate` `market` `finance` `team` `hire` `office` `build` `pitch` `log` | dock 与统计条标签 |
+| `win.product` `win.finance` … （按窗口键） | 窗口标题（含 `win.person` / `win.flow`） |
+
+**失败语义与开关相反**：文案是内容，坏一条只丢那一条（其余照常生效），并在宿主日志里留
+`UI_UNKNOWN_KEY:` / `UI_BAD_VALUE:` 告警；整份 JSON 损坏时退回默认文案。
+文案一律按纯文本写入（`textContent`），不解析 HTML——想换行请用 `title.line1` / `title.line2` 两个键。
+
+### 隐藏统计条单元（可选）
+
+```json
+{"ui": {"hide": ["cash", "mrr"]}}
+```
+
+| id | 位置 |
+| :--- | :--- |
+| `cash` `mrr` `cust` `val` `q` `day` `clock` | 顶部统计条：现金 / 月收入 / 客户 / 估值 / 目标 / 天数 / 时钟 |
+
+只开放顶部统计条——**dock 的显隐仍由 `disabledModules` 决定**，两套机制各管一处，不重复。
+隐藏用 `hidden` 收起、不删节点，所以其余刷新逻辑不受影响；未知 id 丢弃并留 `UI_UNKNOWN_HIDE:` 告警。
+
 ### 多语言（自动识别 + 社区语言包）
 
 内置语言：**English**（源语言）、**中文**、**Español**、**Português**、**Français**、**Deutsch**。

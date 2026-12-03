@@ -89,7 +89,24 @@ const FW_MODEL = (() => {
     return has(WINDOW_CAPABILITY[windowKey]);
   }
 
+  // 部署方文案覆盖（window.__FW_UI__ 由 fw-features.js 引导资产前置注入）。
+  // 优先级：部署覆盖 → 场景包 labels → 页面原有文案。每次调用现读，允许运行期替换。
+  function uiCopy() {
+    if (typeof window === 'undefined') return {};
+    const ui = window.__FW_UI__;
+    return ui && typeof ui.copy === 'object' && ui.copy ? ui.copy : {};
+  }
+
+  // 部署方隐藏的统计单元（ui.hide）。只认服务端校验过的白名单 id，这里不再做二次判断。
+  function uiHide() {
+    if (typeof window === 'undefined') return [];
+    const ui = window.__FW_UI__;
+    return ui && Array.isArray(ui.hide) ? ui.hide : [];
+  }
+
   function label(key, fallback = '') {
+    const override = uiCopy()[key];
+    if (typeof override === 'string' && override !== '') return override;
     const value = active.labels[key];
     return value === undefined ? fallback : value;
   }
@@ -153,9 +170,14 @@ const FW_MODEL = (() => {
       if (next && element.textContent !== next) element.textContent = next;
     });
     if (scope === document) {
+      const copy = uiCopy();
       const tagline = document.querySelector('#title .ttag');
-      if (tagline && active.tagline) tagline.textContent = active.tagline;
-      document.title = active.title + " · Still in Business";
+      const nextTagline = typeof copy['title.tag'] === 'string' && copy['title.tag'] !== '' ? copy['title.tag'] : active.tagline;
+      if (tagline && nextTagline && tagline.textContent !== nextTagline) tagline.textContent = nextTagline;
+      const nextTitle = typeof copy['document.title'] === 'string' && copy['document.title'] !== ''
+        ? copy['document.title']
+        : active.title + " · Still in Business";
+      if (document.title !== nextTitle) document.title = nextTitle;
     }
   }
 
@@ -171,6 +193,13 @@ const FW_MODEL = (() => {
     if (typeof wins !== 'undefined' && wins) {
       Object.keys(wins).forEach(key => {
         if (!canOpen(key) && typeof closeWin === 'function') closeWin(key);
+      });
+    }
+    // 隐藏用 hidden 收起、不删节点：refresh() 仍按选择器更新它们，也不会因为少一个节点而抛错。
+    const hidden = uiHide();
+    if (hidden.length) {
+      document.querySelectorAll('[data-v]').forEach(element => {
+        if (hidden.indexOf(element.dataset.v) !== -1) element.hidden = true;
       });
     }
   }
