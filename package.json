@@ -1,14 +1,14 @@
 {
-  "name": "dsh-plugin-founders-way",
+  "name": "dsh-plugin-hundred-futures",
   "version": "0.1.0",
-  "description": "Founder's Way 的 DSH 面板托管壳：内嵌服务端权威的经营模拟前端，代理玩家动作、经营状态与幕僚产物",
+  "description": "百未来（Hundred Futures）的 DSH 插件：随包分发单机经营模拟（本地引擎 + 浏览器存档），可选连接游戏服务端进入服务端权威模式",
   "license": "MIT",
   "type": "module",
   "author": "WarmByteStudio",
   "keywords": [
     "dsh-plugin",
     "deepseek-harness",
-    "founders-way",
+    "hundred-futures",
     "business-simulation"
   ],
   "engines": {
@@ -35,7 +35,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/winston003/dsh-plugin-founders-way.git"
+    "url": "git+https://github.com/winston003/dsh-plugin-hundred-futures.git"
   },
   "dsh": {
     "bundle": {

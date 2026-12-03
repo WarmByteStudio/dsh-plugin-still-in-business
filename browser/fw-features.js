@@ -1,7 +1,7 @@
 // Deployment feature switches (plugin edition).
 // The plugin serves this file with `window.__FW_CONFIG__ = {...}` prepended,
-// generated from the deployment configuration (FOUNDERS_WAY_CONFIG or
-// FOUNDERS_WAY_CONFIG_FILE). Without configuration everything stays on —
+// generated from the deployment configuration (HUNDRED_FUTURES_CONFIG or
+// HUNDRED_FUTURES_CONFIG_FILE). Without configuration everything stays on —
 // the community default is the complete game.
 (function () {
   'use strict';

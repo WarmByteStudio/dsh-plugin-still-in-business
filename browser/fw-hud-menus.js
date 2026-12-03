@@ -442,7 +442,7 @@ winLayer.addEventListener('click', e => {
 function selectPerson(id) { selectedId = id; openWin('person'); dirty = true; }
 function copyPitch() {
   const [V] = vals(), c = S.cfg;
-  const txt = `${S.name} (${I().n})\n"${S.pitch}"\nProblem: ${S.problem}\nTarget customer: ${S.customer}\n\nSimulated in Founder's Way (${PRESET_LABEL[S.preset]}, ${COUNTRIES[c.country].n}, day ${S.day}):\n- MRR: ${V.mrr}\n- Customers: ${V.cust}\n- 7-day growth: ${V.g7}\n- Satisfaction: ${V.sat}\n- Team: ${V.team}\n- Simulated valuation: ${V.val}\n\n(Simulation: these are not real results.)`;
+  const txt = `${S.name} (${I().n})\n"${S.pitch}"\nProblem: ${S.problem}\nTarget customer: ${S.customer}\n\nSimulated in Hundred Futures (${PRESET_LABEL[S.preset]}, ${COUNTRIES[c.country].n}, day ${S.day}):\n- MRR: ${V.mrr}\n- Customers: ${V.cust}\n- 7-day growth: ${V.g7}\n- Satisfaction: ${V.sat}\n- Team: ${V.team}\n- Simulated valuation: ${V.val}\n\n(Simulation: these are not real results.)`;
   try { navigator.clipboard.writeText(trMD(txt)).then(() => toast('📋 Pitch copied'), () => toast('Could not copy. Your browser blocked the clipboard.', 'bad')); }
   catch { toast('Could not copy. Your browser blocked the clipboard.', 'bad'); }
 }
@@ -570,7 +570,7 @@ function showHome() {
   const tabBtn = (k, l) => `<button class="btn ${homeTab === k ? '' : 'sec'}" data-h="${k}">${l}</button>`;
   // [已注释: FW Challenges / Profile / Leaderboard 三个标签页]
   // 原因: 已商议将其注释留存；保留「My projects 我的项目」「New project 新建项目」「Scout 侦察模式」。
-  let h = `<p class="logo">Founder's <span>Way</span></p><p class="sub">Start in a garage, grow your company, and see whether the idea could work in real life.</p>
+  let h = `<p class="logo">Hundred <span>Futures</span></p><p class="sub">Start in a garage, grow your company, and see whether the idea could work in real life.</p>
   <div class="hometabs">${tabBtn('projects', '🗂️ My projects')}${tabBtn('new', '➕ New project')}${tabBtn('scout', '🕵️ Scout')}</div>`;
   if (homeTab === 'projects') {
     h += all.length ? all.sort((a, b) => b.created - a.created).map(p => `<div class="proj"><div class="grow"><b>${esc(p.name)}</b> <span class="diff d-${p.preset}">${PRESET_LABEL[p.preset]}</span>${p.over ? ' 💸' : p.won ? ' 🦄' : ''}

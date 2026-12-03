@@ -1,16 +1,18 @@
-# dsh-plugin-founders-way
+# dsh-plugin-hundred-futures
 
-[![CI](https://github.com/winston003/dsh-plugin-founders-way/actions/workflows/ci.yml/badge.svg)](https://github.com/winston003/dsh-plugin-founders-way/actions/workflows/ci.yml)
+[![CI](https://github.com/winston003/dsh-plugin-hundred-futures/actions/workflows/ci.yml/badge.svg)](https://github.com/winston003/dsh-plugin-hundred-futures/actions/workflows/ci.yml)
 
-Founder's Way 的 DSH 插件：**装上即玩的单机经营模拟**——游戏前端与本地引擎随包分发，进度存浏览器，不需要任何服务端；也可选连接 FW 服务端进入服务端权威模式，此时插件承担「已认证的代理 + 幕僚桥」。
+**百未来（Hundred Futures）** 的 DSH 插件：**装上即玩的单机经营模拟**——游戏前端与本地引擎随包分发，进度存浏览器，不需要任何服务端；也可选连接游戏服务端进入服务端权威模式，此时插件承担「已认证的代理 + 幕僚桥」。
 
-**EN**: DSH plugin for Founder's Way, a business simulation game. Play standalone out of the box — the front end and local engine ship with the plugin, saves live in the browser. Optionally connect a FW server for server-authoritative play; the plugin then proxies actions, state and adviser artifacts, and never owns the economy.
+**EN**: DSH plugin for **Hundred Futures (百未来)**, a business simulation game. Play standalone out of the box — the front end and local engine ship with the plugin, saves live in the browser. Optionally connect a game server for server-authoritative play; the plugin then proxies actions, state and adviser artifacts, and never owns the economy.
+
+> 品牌说明：本游戏基于 [tobeficv/founders-way](https://github.com/tobeficv/founders-way)（AGPL-3.0）的衍生分支，按上游 [TRADEMARKS.md](https://github.com/tobeficv/founders-way/blob/main/TRADEMARKS.md) 的政策（"Forks must use a different name"）更名为 **Hundred Futures / 百未来**。详见下文「许可与商标」。
 
 | | |
 | :--- | :--- |
 | 版本 | 0.1.0 |
 | 许可 | MIT（插件桥接代码）；随包前端 `browser/` 为 AGPL-3.0 |
-| 随包前端 | Founder's Way 玩家前端 + 本地引擎，单机可玩 |
+| 随包前端 | 完整游戏前端 + 本地引擎，单机可玩 |
 | 运行时依赖 | 无。只使用宿主注入的 `webServer` / `connection` |
 | Node | `>=24`（幕僚桥使用 `node:sqlite`） |
 | 已测 DSH | `0.2.1-rc.5`（幕僚任务对引擎版本有硬校验） |
@@ -19,13 +21,13 @@ Founder's Way 的 DSH 插件：**装上即玩的单机经营模拟**——游戏
 
 ## 1. 它是什么
 
-Founder's Way（FW）是一个经营模拟游戏：经营一家公司，在现金、租约、订单与
+百未来（Hundred Futures）是一个经营模拟游戏：经营一家公司，在现金、租约、订单与
 客户交付之间做取舍。插件有两种运行模式：
 
 | | 单机模式（默认） | 服务端模式（可选） |
 | :--- | :--- | :--- |
-| 需要什么 | 只需 DSH | FW 服务端 + 实例凭据 |
-| 前端来源 | 插件自带 `browser/`（`/fw/fw.html`） | FW 服务端（`/fw?server=1`） |
+| 需要什么 | 只需 DSH | 游戏服务端 + 实例凭据 |
+| 前端来源 | 插件自带 `browser/`（`/fw/fw.html`） | 游戏服务端（`/fw?server=1`） |
 | 经济引擎 | 本地引擎（浏览器内） | 服务端唯一权威 |
 | 进度存档 | 浏览器 localStorage | 服务端账本 |
 | 幕僚与租约确认 | 不可用 | 可用 |
@@ -35,15 +37,15 @@ Founder's Way（FW）是一个经营模拟游戏：经营一家公司，在现�
 只是投影；插件不自绘经营界面，只做「已认证的代理 + 幕僚桥」：
 
 - 在 DSH 侧栏注册「商业模拟」面板，`main` 区用受限 iframe 加载
-  `/fw/fw.html`（单机）或 FW 服务端的 `/fw?server=1`（服务端）；
+  `/fw/fw.html`（单机）或游戏服务端的 `/fw?server=1`（服务端）；
 - 在服务端注册 `/api/bizsim/*` 路由，把玩家的动作、观测、状态与幕僚产物
-  用**实例凭据**（`Bearer BIZSIM_INSTANCE_TOKEN`）代理到 FW 实例 API。
+  用**实例凭据**（`Bearer BIZSIM_INSTANCE_TOKEN`）代理到实例 API。
 
 ```
 DSH 控制台
  ├─ 侧栏「商业模拟」 ─ main 区 iframe ─┬─► 插件自带前端 /fw/fw.html      （单机，默认）
- │                                     └─► FW 服务端 /fw?server=1      ← BIZSIM_PANEL_ORIGIN（可选）
- └─ 插件路由 /api/bizsim/* ─ Bearer 实例凭据 ─► FW 实例 API /api/sim/* ← BIZSIM_SERVICE_URL（可选）
+ │                                     └─► 游戏服务端 /fw?server=1      ← BIZSIM_PANEL_ORIGIN（可选）
+ └─ 插件路由 /api/bizsim/* ─ Bearer 实例凭据 ─► 实例 API /api/sim/*     ← BIZSIM_SERVICE_URL（可选）
        ├─ /action /observations /state            （动作·观测·状态，requestId 幂等）
        ├─ /panel/config /rental/config /customer/config
        └─ /adviser/jobs /adviser/profile /adviser/jobs/:id/file /adviser/jobs/:id/stage
@@ -57,28 +59,28 @@ DSH 控制台
 | `client.js` | 浏览器托管壳（约 50 行）：侧栏入口 + main 区 iframe，面板地址取自 `/panel/config`，不自行拼接 |
 | `adviser.js` | 幕僚桥：任务队列（落盘 + 幂等收据）、人设读写、交付物 SHA-256 冻结与下载 |
 | `native-runner.js` | 幕僚任务的原生执行器：spawn 宿主 `dsh headless`，配额失败与执行失败分类、超时/中断不自动重跑 |
-| `browser/` | 随包的 Founder's Way 玩家前端（AGPL-3.0）：单机模式的完整游戏；快照与改动见 [browser/PROVENANCE.md](./browser/PROVENANCE.md) |
+| `browser/` | 随包的完整游戏前端（AGPL-3.0）：单机模式的完整游戏；快照与改动见 [browser/PROVENANCE.md](./browser/PROVENANCE.md) |
 | `cordis.patch.yml` | cordis 插入配置（`dsh plugin add` 依据） |
 
 ## 3. 前置条件
 
 **单机模式无需任何前置条件**——装上就能玩。只有服务端模式需要连一个
-可访问的 FW 服务端（FW 服务端是独立项目，获取方式见本插件发布页）。
+可访问的游戏服务端（服务端是独立项目，获取方式见本插件发布页）。
 未配置服务端时插件如实降级：面板进入单机模式，代理类端点返回
 503 `BIZSIM_UNCONFIGURED`，不会装作已连接。
 
 ## 4. 安装
 
 ```sh
-dsh plugin add https://github.com/winston003/dsh-plugin-founders-way
+dsh plugin add https://github.com/winston003/dsh-plugin-hundred-futures
 ```
 
 或手动安装本地目录，并在宿主配置里加一段 `cordis.patch.yml`：
 
 ```yaml
 - insert:
-    - id: founders-way
-      name: dsh-plugin-founders-way
+    - id: hundred-futures
+      name: dsh-plugin-hundred-futures
 ```
 
 **装完需要重启宿主**——插件在 `apply()` 阶段注册路由与面板，不是热加载。
@@ -89,13 +91,13 @@ dsh plugin add https://github.com/winston003/dsh-plugin-founders-way
 
 | 变量 | 必填 | 说明 |
 | :--- | :--- | :--- |
-| `BIZSIM_SERVICE_URL` | 是 | FW 实例 API 的 origin（`/api/sim/*` 的根）。必须是纯 origin（http/https，无路径） |
+| `BIZSIM_SERVICE_URL` | 是 | 游戏实例 API 的 origin（`/api/sim/*` 的根）。必须是纯 origin（http/https，无路径） |
 | `BIZSIM_INSTANCE_TOKEN` | 是 | 该实例的 Bearer 凭据（32–256 位 `A-Za-z0-9_-`） |
 | `BIZSIM_PANEL_ORIGIN` | 建议 | 浏览器可达的面板 origin（iframe 加载 `<origin>/fw?server=1`）。容器内 `BIZSIM_SERVICE_URL` 常是内网地址，浏览器打不开时必须显式配置；非法值（带路径/非 http 协议）fail-closed 503 |
 | `BIZSIM_RENTAL_CONFIRM_URL` | 否 | 租约确认服务的 `/bizsim/rental` 地址；仅在接受 https 或本机回环、且主机名与实例不同、无凭据无查询串时下发给面板 |
 | `BIZSIM_ADVISER_DATA_DIR` | 否 | 幕僚工作区目录；缺省用 `$DSH_HOME/bizsim/rental-adviser`。两者都没有时幕僚面板关闭并打日志说明 |
 | `BIZSIM_ADVISER_API_URL` | 否 | 幕僚任务的自定义运行端（缺省 spawn 宿主 `dsh`） |
-| `DSH_ADVISER_BIN` / `DSH_ADVISER_MODEL` | 否 | 幕僚原生执行的二进制与模型（缺省 `dsh` / 引擎钉住版本） |
+| `DSH_ADVISER_BIN` / `DSH_ADVISER_MODEL` | 否 | 幕僚原生执行的二进制与模型 |
 | `OPENAI_API_KEY` / `OPENAI_BASE_URL` | 幕僚需要 | 幕僚任务的模型路由 |
 
 ### 部署裁剪（特性开关，可选）
@@ -104,9 +106,9 @@ dsh plugin add https://github.com/winston003/dsh-plugin-founders-way
 
 ```sh
 # 内联 JSON
-FOUNDERS_WAY_CONFIG='{"disabledFeatures":["ideaLab","scout"],"disabledModules":["pitch","log"]}'
+HUNDRED_FUTURES_CONFIG='{"disabledFeatures":["ideaLab","scout"],"disabledModules":["pitch","log"]}'
 # 或配置文件
-FOUNDERS_WAY_CONFIG_FILE=/path/to/fw.config.json
+HUNDRED_FUTURES_CONFIG_FILE=/path/to/config.json
 ```
 
 | 键 | 可选值 | 屏蔽什么 |
@@ -116,7 +118,7 @@ FOUNDERS_WAY_CONFIG_FILE=/path/to/fw.config.json
 
 非法配置（坏 JSON、未知键）一律 **fail-open 到全量**并打日志——裁剪是运营偏好，
 不该让部署起不来，也不能让拼写错误悄悄失效。开关以 `fw-features.js` 随请求生成
-（配置行 + 引导脚本），改配置重启宿主即生效。后续从上游原版回归的内容
+（配置行 + 引导脚本），改配置重启宿主即生效。后续回归的内容
 （引导剧情、每日挑战、求职档案等）会注册为新的开关键，默认开放。
 
 ## 6. 安全模型
@@ -128,7 +130,7 @@ FOUNDERS_WAY_CONFIG_FILE=/path/to/fw.config.json
 - **变更动作从严**：仅 POST + JSON（`415` 否决其它类型）、同源 `Origin`
   校验（`403`）、body 上限 16 KB（`413`）、上游超时 10 秒。
 - **上游响应白名单**：非 `application/json` 一律 502，不转发未知内容。
-- **租约确认地址不乱发**：`BIZSIM_RENTAL_CONFIRM_URL` 只有在
+- **确认地址不乱发**：`BIZSIM_RENTAL_CONFIRM_URL` 只有在
   https（或本机回环 http）、主机名与实例不同、且无凭据/查询串时才下发。
 - **静态资产白名单**：随包前端只按精确文件名从 `browser/` 分发（带 ETag
   条件请求），白名单外与目录穿越一律 404（有测试断言）；代理类端点在
@@ -136,7 +138,7 @@ FOUNDERS_WAY_CONFIG_FILE=/path/to/fw.config.json
 
 ## 7. 已验证 / 未验证
 
-跑 `npm test`，7 项全过（本地 Node 24）。
+跑 `npm test`，9 项全过（本地 Node 24）。
 
 | 已验证 | 方法 |
 | :--- | :--- |
@@ -145,26 +147,29 @@ FOUNDERS_WAY_CONFIG_FILE=/path/to/fw.config.json
 | `BIZSIM_PANEL_ORIGIN` 与内网 `BIZSIM_SERVICE_URL` 解耦；非法值 fail-closed 503 | 挂载矩阵断言 |
 | 单机双模：未配服务端时 `panel/config` 落到随包前端、代理端点如实 503、租约配置照常应答 | 挂载矩阵断言 |
 | 随包前端：精确文件名白名单分发、ETag 条件请求 304、未知路径与目录穿越 404 | 断言 |
+| 部署裁剪配置直达生成的 `fw-features.js`；配置不进入口页 | 断言 |
 | manifest 一致性：`dsh.bundle`、cordis insert id、客户端模块 id、`files` 清单、`engines.dsh` 与代码钉住版本、入口页资产引用与分发白名单一致 | manifest 守卫测试 |
-| 服务端模式同代插件已在本地 DSH 实例 + FW 服务端拓扑真机跑通（面板加载、动作代理、幕僚桥） | 本仓代码源自该内部版本的稳定线 |
+| 服务端模式同代插件已在本地 DSH 实例 + 游戏服务端拓扑真机跑通（面板加载、动作代理、幕僚桥） | 本仓代码源自该内部版本的稳定线 |
+| 单机模式已在本地 DSH 实例真机跑通（新开局、经营时钟、每日结算、刷新后存档恢复） | 真机验证 |
 
-**未验证（装完请当成自检清单）**：单机模式真机（iframe 加载随包前端 →
-本地引擎开局 → 刷新后存档仍在）；本仓首版服务端模式在活实例上的完整链路
-（安装 → 侧栏面板 → iframe 加载 → 一次动作 → 幕僚产物下载）；Windows 宿主。
+**未验证（装完请当成自检清单）**：Windows 宿主；大型存档（多项目 + 长历史）
+在 localStorage 配额下的表现。
 
 ### 安装后自检
 
 1. 重启宿主后侧栏出现「商业模拟」；
 2. 打开面板：未配置服务端即进入单机模式（`/fw/fw.html`，本地引擎）；配置后加载 `/fw?server=1`；
-3. 单机：开一局经营并刷新页面，进度应仍在（localStorage）；服务端：做一次无害动作（如改公司名），FW 服务端账本出现对应分录；
+3. 单机：开一局经营并刷新页面，进度应仍在（localStorage）；服务端：做一次无害动作（如改公司名），服务端账本出现对应分录；
 4. 从 cordis 配置移除本插件后重启，「商业模拟」不再出现。
 
-## 8. 许可
+## 8. 许可与商标
 
 - 插件桥接代码（仓库根的 `index.js` / `client.js` / `adviser.js` /
   `native-runner.js`）：**MIT**，见 [LICENSE](./LICENSE)。
-- 随包前端 `browser/`（Founder's Way 玩家前端）：**AGPL-3.0**，见
+- 随包前端 `browser/`（游戏前端）：**AGPL-3.0**，见
   [browser/LICENSE](./browser/LICENSE)；其中 `fw-three.min.js` 上游为 MIT。
-  来源快照与改动清单见 [browser/PROVENANCE.md](./browser/PROVENANCE.md)。
-
-FW 服务端是独立项目，其许可与商标不属于本插件仓库。
+  来源快照、衍生链与改动清单见 [browser/PROVENANCE.md](./browser/PROVENANCE.md)。
+- **商标**：`Founder's Way`、其 logo 与导师角色 "Doc" 是 Felipe Callejas 的商标，
+  **不受 AGPL 覆盖**；上游要求衍生分支使用不同名称。因此本插件及随包前端以
+  **Hundred Futures / 百未来** 之名发布，与上游品牌无关联。
+- 游戏服务端是独立项目，其许可与商标不属于本插件仓库。

@@ -501,7 +501,7 @@ const FWUI = (() => {
         worldState,
         day: S ? S.day : 0,
         min: tUp ? 960 : (S ? S.min : 760),
-        brand: S ? (S.name || 'Our startup') : tr("Founder's Way"),
+        brand: S ? (S.name || 'Our startup') : tr("Hundred Futures"),
         officeIndex: S ? S.office : (menuSt ? menuSt.office : 0),
         buzz: S ? S.buzz : 0,
         hist: active && active.hist ? active.hist.slice(-12) : [],
