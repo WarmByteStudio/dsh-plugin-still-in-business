@@ -342,7 +342,7 @@ tbtns.addEventListener('click', e => {
 function showCredits() {
   titlePanel('Credits', `<div class="credits">
     <p><b>Founder's Way</b><br>Game design & development<br><span data-notr>Felipe Callejas</span></p>
-    <p><b>Year One</b><br>DSH plugin edition &amp; deployment shell<br><span data-notr>WarmByteStudio</span></p>
+    <p><b>Still in Business</b><br>DSH plugin edition &amp; deployment shell<br><span data-notr>WarmByteStudio</span></p>
     <p><b>Icons</b><br>Pixelarticons by Gerrit Halfmann · MIT License</p>
     <p><b>3D engine</b><br>three.js by the three.js authors · MIT License</p>
     <p><b>Fonts</b><br>Pixelify Sans (Stefie Justprince) and Nunito (Vernon Adams and others) · SIL Open Font License 1.1 · served by Google Fonts</p>
@@ -370,7 +370,7 @@ tset.addEventListener('click', e => {
 function playSplash() {
   const sp = document.getElementById('splash'), sky = sp.querySelector('.sky');
   const word = (el, txt, off) => el.innerHTML = [...txt].map((c, i) => `<span style="--i:${i + off}">${c}</span>`).join('');
-  word(sp.querySelector('.l1'), "Year", 0); word(sp.querySelector('.l2'), 'One', 9);
+  word(sp.querySelector('.l1'), 'Still', 0); word(sp.querySelector('.l2'), 'in Business', 9);
   sky.innerHTML = Array.from({ length: 22 }, (_, i) => {
     const mid = Math.abs(i - 11), h = 22 + Math.abs(Math.sin(i * 1.7)) * 52 + Math.max(0, 6 - mid) * 7;
     return `<i style="width:${34 + (i * 37) % 42}px;height:${Math.min(70, h).toFixed(0)}%;animation-delay:${(.1 + mid * .07).toFixed(2)}s"></i>`;
@@ -473,9 +473,9 @@ const GUIDE = [
       ['🚀 Founder', 'Real-world costs and taxes for your country. Pure simulation: no tap bubbles or prize money.'],
       ['🧑‍🏫 Mentor', 'Doc explains things and warns you when something goes wrong.'],
       ['🕹️ Arcade', 'Tap bubbles, goals with rewards, timed challenges and monthly awards.']])}` },
-  { t: '🔬 Testing your idea', h: () => `<p>Every idea rests on guesses: how many customers there are, what they pay, how many stay. Each project in Year One has a <b>hidden truth</b> for those numbers, and reality usually turns out a bit worse than founders expect.</p>
+  { t: '🔬 Testing your idea', h: () => `<p>Every idea rests on guesses: how many customers there are, what they pay, how many stay. Each project in Still in Business has a <b>hidden truth</b> for those numbers, and reality usually turns out a bit worse than founders expect.</p>
     ${gloss([['🔬 Validate', 'Run tests (interviews, landing page, pre-sales, pilot…) to narrow what you know. Some take your own time, so you can\'t build meanwhile.'], ['🗣️ Interviews', 'Cheap, but people say they would pay more than they really do.'], ['💲 Pre-sales', 'The most honest price test: asking for real money.'], ['📄 Memo', 'Your guesses, evidence and decisions. Founders can add real-world data so the game follows reality.'], ['Stress test', 'Your current plan in 100 possible worlds: survival rate and what must be true.']])}` },
-  { t: '🪪 Career & funding', h: () => `<p>Year One is built to give you proof you can use in real life.</p>
+  { t: '🪪 Career & funding', h: () => `<p>Still in Business is built to give you proof you can use in real life.</p>
     ${gloss([['🎯 Challenges', 'Standard cases: everyone plays the same company with the same hidden truth. Medals and a result code show what you did.'], ['🕵️ Scout mode', 'Judge startups like a venture fund. The game knows how they really end, so you build a measurable track record.'], ['🪪 Profile', 'Skills measured from how you play, matching roles, and a founder CV you can copy or print.'], ['🎤 Pitch deck', 'A deck outline generated from your memo, with real data marked as real.'], ['💸 Funding readiness', 'A checklist for founders: tested assumptions, real data, a stress test and first customers.']])}` },
   { t: '🎮 Controls', h: () => `<div class="keys"><kbd>Drag</kbd><span>Move the camera</span><kbd>Right-drag · Q E</kbd><span>Rotate</span><kbd>Wheel · + −</kbd><span>Zoom</span><kbd>W A S D</kbd><span>Move the camera</span>
     <kbd>Click a person</kbd><span>See their details</span><kbd>Space</kbd><span>Pause</span><kbd>B</kbd><span>Build mode</span><kbd>R · Del</kbd><span>Rotate · sell the held item</span><kbd>M</kbd><span>Sound on/off</span><kbd>Esc</kbd><span>Close the top window</span></div>
@@ -687,7 +687,7 @@ function makeShots() {
   add(O.w / 2, .6, O.d / 2, 'Headquarters · day 1,000', false);
   out.sort(() => Math.random() - .5);
   // the establishing shot: outside the tower, the city below
-  out.unshift({ from: new THREE.Vector3(O.w / 2 - 34, 30, O.d / 2 + 36), to: new THREE.Vector3(O.w / 2 - 18, 22, O.d / 2 + 40), look0: new THREE.Vector3(O.w / 2, 0, O.d / 2), look1: new THREE.Vector3(O.w / 2 + 2, 0, O.d / 2), cap: "Year One · downtown", dur: 7 });
+  out.unshift({ from: new THREE.Vector3(O.w / 2 - 34, 30, O.d / 2 + 36), to: new THREE.Vector3(O.w / 2 - 18, 22, O.d / 2 + 40), look0: new THREE.Vector3(O.w / 2, 0, O.d / 2), look1: new THREE.Vector3(O.w / 2 + 2, 0, O.d / 2), cap: "Still in Business · downtown", dur: 7 });
   return out;
 }
 const ease = t => t * t * (3 - 2 * t);

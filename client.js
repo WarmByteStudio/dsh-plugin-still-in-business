@@ -1,5 +1,5 @@
 window.__ModuleLoader__.load({
-  id: 'dsh-plugin-year-one',
+  id: 'dsh-plugin-still-in-business',
   factory(require) {
     const {createElement: h, useEffect, useState} = require('react');
 
@@ -27,7 +27,7 @@ window.__ModuleLoader__.load({
           .catch(() => { if (alive) setMessage('暂时无法连接商业模拟，请稍后重试。'); });
         return () => { alive = false; };
       }, []);
-      if (panelUrl) return h('iframe', {src: panelUrl, title: 'Year One', style: frameStyle});
+      if (panelUrl) return h('iframe', {src: panelUrl, title: 'Still in Business', style: frameStyle});
       return h('div', {role: 'status', style: noticeStyle}, message);
     }
 
@@ -41,9 +41,9 @@ window.__ModuleLoader__.load({
       inject: ['slots'],
       apply(ctx) {
         ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
-          name: 'sidebar.panellist', id: 'year-one', order: 51, label: () => '商业模拟',
+          name: 'sidebar.panellist', id: 'still-in-business', order: 51, label: () => '商业模拟',
         }, Icon));
-        ctx.slots.inject('main', () => ctx.slots.register({name: 'main', key: 'year-one'}, Panel));
+        ctx.slots.inject('main', () => ctx.slots.register({name: 'main', key: 'still-in-business'}, Panel));
       },
     };
   },

@@ -1,7 +1,7 @@
 // Deployment feature switches (plugin edition).
 // The plugin serves this file with `window.__FW_CONFIG__ = {...}` prepended,
-// generated from the deployment configuration (YEAR_ONE_CONFIG or
-// YEAR_ONE_CONFIG_FILE). Without configuration everything stays on —
+// generated from the deployment configuration (STILL_IN_BUSINESS_CONFIG or
+// STILL_IN_BUSINESS_CONFIG_FILE). Without configuration everything stays on —
 // the community default is the complete game.
 (function () {
   'use strict';

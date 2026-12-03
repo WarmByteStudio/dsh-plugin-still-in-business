@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import {createRentalAdviser} from './adviser.js';
 
-export const name = 'year-one';
+export const name = 'still-in-business';
 export const inject = ['webServer', 'connection'];
 
 const route = '/api/bizsim';
@@ -83,7 +83,7 @@ async function readBody(request) {
   return Buffer.concat(chunks, length);
 }
 
-// 单机前端：browser/ 内随包分发的活过第一年（Year One）玩家前端（AGPL-3.0，见 browser/PROVENANCE.md）。
+// 单机前端：browser/ 内随包分发的活过第一年（Still in Business）玩家前端（AGPL-3.0，见 browser/PROVENANCE.md）。
 // 只按精确文件名白名单分发；白名单外（含目录穿越与未知路径）一律 404。
 const frontDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'browser');
 export const frontFiles = new Set([
@@ -120,7 +120,7 @@ function frontName(rawRest) {
 }
 
 // 部署裁剪配置：社区默认全量（什么都不配）；部署方可通过配置屏蔽部分入口与模块。
-// 配置来源（按序）：YEAR_ONE_CONFIG（内联 JSON）→ YEAR_ONE_CONFIG_FILE（文件路径）。
+// 配置来源（按序）：STILL_IN_BUSINESS_CONFIG（内联 JSON）→ STILL_IN_BUSINESS_CONFIG_FILE（文件路径）。
 // 非法配置一律 fail-open 到全量并打日志——裁剪是运营偏好，不该让部署起不来。
 export const FRONT_FEATURE_KEYS = Object.freeze(['ideaLab', 'scout', 'goals', 'mentor']);
 export const FRONT_MODULE_KEYS = Object.freeze(['product', 'validate', 'market', 'finance', 'team', 'hire', 'office', 'build', 'pitch', 'log']);
@@ -129,11 +129,11 @@ const EMPTY_FRONT_CONFIG = Object.freeze({disabledFeatures: [], disabledModules:
 export function resolveFrontConfig(env) {
   const empty = () => ({disabledFeatures: [], disabledModules: []});
   let source = null;
-  if (typeof env.YEAR_ONE_CONFIG === 'string' && env.YEAR_ONE_CONFIG.trim() !== '') {
-    source = env.YEAR_ONE_CONFIG;
-  } else if (typeof env.YEAR_ONE_CONFIG_FILE === 'string' && env.YEAR_ONE_CONFIG_FILE.trim() !== '') {
+  if (typeof env.STILL_IN_BUSINESS_CONFIG === 'string' && env.STILL_IN_BUSINESS_CONFIG.trim() !== '') {
+    source = env.STILL_IN_BUSINESS_CONFIG;
+  } else if (typeof env.STILL_IN_BUSINESS_CONFIG_FILE === 'string' && env.STILL_IN_BUSINESS_CONFIG_FILE.trim() !== '') {
     try {
-      source = readFileSync(env.YEAR_ONE_CONFIG_FILE, 'utf8');
+      source = readFileSync(env.STILL_IN_BUSINESS_CONFIG_FILE, 'utf8');
     } catch {
       return {config: {...EMPTY_FRONT_CONFIG}, error: 'CONFIG_FILE_UNREADABLE'};
     }
@@ -185,7 +185,7 @@ export function apply(ctx) {
   }
   if (available && !adviserRoot) {
     // Without an explicit data directory the adviser panel silently disappears; say why.
-    console.warn('[year-one] adviser disabled: set BIZSIM_ADVISER_DATA_DIR or DSH_HOME to enable the rental adviser.');
+    console.warn('[still-in-business] adviser disabled: set BIZSIM_ADVISER_DATA_DIR or DSH_HOME to enable the rental adviser.');
   }
   const adviser = available && adviserRoot ? createRentalAdviser({
     dataDir: path.resolve(adviserRoot),
@@ -198,7 +198,7 @@ export function apply(ctx) {
   // 部署裁剪配置：解析一次，生成随部署生效的 fw-features.js（前端按开关收起入口与模块）。
   const frontConfig = resolveFrontConfig(process.env);
   if (frontConfig.error) {
-    console.warn('[year-one] ' + frontConfig.error + ': feature configuration ignored, everything stays on.');
+    console.warn('[still-in-business] ' + frontConfig.error + ': feature configuration ignored, everything stays on.');
   }
   const featuresAsset = (async () => {
     const bootstrap = await frontAsset('fw-features.js');
@@ -357,5 +357,5 @@ export function apply(ctx) {
       unregisterFront();
       void adviser?.close();
     };
-  }, 'year-one: authenticated player API and bundled front end');
+  }, 'still-in-business: authenticated player API and bundled front end');
 }

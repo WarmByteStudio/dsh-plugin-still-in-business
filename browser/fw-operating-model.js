@@ -155,7 +155,7 @@ const FW_MODEL = (() => {
     if (scope === document) {
       const tagline = document.querySelector('#title .ttag');
       if (tagline && active.tagline) tagline.textContent = active.tagline;
-      document.title = active.title + " · Year One";
+      document.title = active.title + " · Still in Business";
     }
   }
 
