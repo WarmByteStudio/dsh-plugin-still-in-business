@@ -4,8 +4,8 @@ window.__ModuleLoader__.load({
     const {createElement: h, useEffect, useState} = require('react');
 
     // 托管壳（fw 是唯一玩家前端）：本面板不再自绘经营界面，只负责把
-    // bizsim 服务的 /fw?server=1 装进受限 iframe。经济、身份与动作权威
-    // 全在服务端；插件侧继续经 /api/bizsim/* 代理动作、观测与幕僚产物。
+    // 游戏服务端的 /fw?server=1 装进受限 iframe。经济、身份与动作权威
+    // 全在服务端；插件侧继续经 /api/still-in-business/* 代理动作、观测与幕僚产物。
     const frameStyle = {border: '0', width: '100%', height: '100%', display: 'block', background: '#f4f3ee'};
     const noticeStyle = {
       height: '100%', display: 'grid', placeItems: 'center', padding: '24px',
@@ -17,7 +17,7 @@ window.__ModuleLoader__.load({
       const [message, setMessage] = useState('正在加载经营面板…');
       useEffect(() => {
         let alive = true;
-        fetch(new URL('api/bizsim/panel/config', document.baseURI).href, {headers: {Accept: 'application/json'}})
+        fetch(new URL('api/still-in-business/panel/config', document.baseURI).href, {headers: {Accept: 'application/json'}})
           .then(response => response.json())
           .then(data => {
             if (!alive) return;
@@ -37,7 +37,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      name: 'bizsim',
+      name: 'still-in-business',
       inject: ['slots'],
       apply(ctx) {
         ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({

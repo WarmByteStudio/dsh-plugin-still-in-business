@@ -16,7 +16,7 @@ function nativeOverlay(model, maxTokens) {
 - id: llm-pi-ai
   config:
     providers:
-      bizsim-openai:
+      sib-openai:
         api: openai-completions
         apiKeyEnv: OPENAI_API_KEY
         baseURL: !!js process.env.OPENAI_BASE_URL
@@ -31,16 +31,16 @@ function nativeOverlay(model, maxTokens) {
             reasoning: false
 - id: agent-default-model
   config:
-    provider: bizsim-openai
+    provider: sib-openai
     model: ${JSON.stringify(model)}
 - id: approval
   config:
     policy: never
 - id: permission
   config:
-    defaultPreset: bizsim-workspace
+    defaultPreset: sib-workspace
     presets:
-      bizsim-workspace:
+      sib-workspace:
         sandbox: workspace-write
         approval: never
 - id: agent-instructions
@@ -81,7 +81,7 @@ export function createNativeDshRunner({binary=process.env.DSH_ADVISER_BIN||'dsh'
   const configured=!!(env.OPENAI_API_KEY&&env.OPENAI_BASE_URL);
   return {configured,model,async run({workspace,home,prompt,signal,mode}){
     if(!configured)throw new BridgeError('DSH_NOT_CONFIGURED','当前幕僚未连接模型路由。',503);
-    const overlay=path.join(home,'bizsim-overlay.yml');
+    const overlay=path.join(home,'sib-overlay.yml');
     await writeFile(overlay,nativeOverlay(model,mode==='customer'?6144:4096),{mode:0o600});
     const childEnv={...env,DSH_HOME:home,DSH_TELEMETRY_DISABLED:'1',DSH_PERMISSION_MODE:'workspace-write'};
     const capture=async(args,input,limitMs)=>new Promise((resolve,reject)=>{

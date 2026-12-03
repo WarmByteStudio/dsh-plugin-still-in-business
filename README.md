@@ -42,14 +42,14 @@ running out of money, not out of ideas"*。插件有两种运行模式：
 
 - 在 DSH 侧栏注册「商业模拟」面板，`main` 区用受限 iframe 加载
   `/fw/fw.html`（单机）或游戏服务端的 `/fw?server=1`（服务端）；
-- 在服务端注册 `/api/bizsim/*` 路由，把玩家的动作、观测、状态与幕僚产物
-  用**实例凭据**（`Bearer BIZSIM_INSTANCE_TOKEN`）代理到实例 API。
+- 在服务端注册 `/api/still-in-business/*` 路由，把玩家的动作、观测、状态与幕僚产物
+  用**实例凭据**（`Bearer SIB_INSTANCE_TOKEN`）代理到实例 API。
 
 ```
 DSH 控制台
  ├─ 侧栏「商业模拟」 ─ main 区 iframe ─┬─► 插件自带前端 /fw/fw.html      （单机，默认）
- │                                     └─► 游戏服务端 /fw?server=1      ← BIZSIM_PANEL_ORIGIN（可选）
- └─ 插件路由 /api/bizsim/* ─ Bearer 实例凭据 ─► 实例 API /api/sim/*     ← BIZSIM_SERVICE_URL（可选）
+ │                                     └─► 游戏服务端 /fw?server=1      ← SIB_PANEL_ORIGIN（可选）
+ └─ 插件路由 /api/still-in-business/* ─ Bearer 实例凭据 ─► 实例 API /api/sim/*     ← SIB_SERVICE_URL（可选）
        ├─ /action /observations /state            （动作·观测·状态，requestId 幂等）
        ├─ /panel/config /rental/config /customer/config
        └─ /adviser/jobs /adviser/profile /adviser/jobs/:id/file /adviser/jobs/:id/stage
@@ -73,7 +73,7 @@ DSH 控制台
 **单机模式无需任何前置条件**——装上就能玩。只有服务端模式需要连一个
 可访问的游戏服务端（服务端是独立项目，获取方式见本插件发布页）。
 未配置服务端时插件如实降级：面板进入单机模式，代理类端点返回
-503 `BIZSIM_UNCONFIGURED`，不会装作已连接。
+503 `SIB_UNCONFIGURED`，不会装作已连接。
 
 ## 4. 安装
 
@@ -97,12 +97,12 @@ dsh plugin add https://github.com/winston003/dsh-plugin-still-in-business
 
 | 变量 | 必填 | 说明 |
 | :--- | :--- | :--- |
-| `BIZSIM_SERVICE_URL` | 是 | 游戏实例 API 的 origin（`/api/sim/*` 的根）。必须是纯 origin（http/https，无路径） |
-| `BIZSIM_INSTANCE_TOKEN` | 是 | 该实例的 Bearer 凭据（32–256 位 `A-Za-z0-9_-`） |
-| `BIZSIM_PANEL_ORIGIN` | 建议 | 浏览器可达的面板 origin（iframe 加载 `<origin>/fw?server=1`）。容器内 `BIZSIM_SERVICE_URL` 常是内网地址，浏览器打不开时必须显式配置；非法值（带路径/非 http 协议）fail-closed 503 |
-| `BIZSIM_RENTAL_CONFIRM_URL` | 否 | 租约确认服务的 `/bizsim/rental` 地址；仅在接受 https 或本机回环、且主机名与实例不同、无凭据无查询串时下发给面板 |
-| `BIZSIM_ADVISER_DATA_DIR` | 否 | 幕僚工作区目录；缺省用 `$DSH_HOME/bizsim/rental-adviser`。两者都没有时幕僚面板关闭并打日志说明 |
-| `BIZSIM_ADVISER_API_URL` | 否 | 幕僚任务的自定义运行端（缺省 spawn 宿主 `dsh`） |
+| `SIB_SERVICE_URL` | 是 | 游戏实例 API 的 origin（`/api/sim/*` 的根）。必须是纯 origin（http/https，无路径） |
+| `SIB_INSTANCE_TOKEN` | 是 | 该实例的 Bearer 凭据（32–256 位 `A-Za-z0-9_-`） |
+| `SIB_PANEL_ORIGIN` | 建议 | 浏览器可达的面板 origin（iframe 加载 `<origin>/fw?server=1`）。容器内 `SIB_SERVICE_URL` 常是内网地址，浏览器打不开时必须显式配置；非法值（带路径/非 http 协议）fail-closed 503 |
+| `SIB_RENTAL_CONFIRM_URL` | 否 | 租约确认服务的地址（路径需以 `/rental` 结尾；面板的 customer / course 入口按同前缀推导）；仅在接受 https 或本机回环、且主机名与实例不同、无凭据无查询串时下发给面板 |
+| `SIB_ADVISER_DATA_DIR` | 否 | 幕僚工作区目录；缺省用 `$DSH_HOME/still-in-business/rental-adviser`。两者都没有时幕僚面板关闭并打日志说明 |
+| `SIB_ADVISER_API_URL` | 否 | 幕僚任务的自定义运行端（缺省 spawn 宿主 `dsh`） |
 | `DSH_ADVISER_BIN` / `DSH_ADVISER_MODEL` | 否 | 幕僚原生执行的二进制与模型 |
 | `OPENAI_API_KEY` / `OPENAI_BASE_URL` | 幕僚需要 | 幕僚任务的模型路由 |
 
@@ -137,11 +137,11 @@ STILL_IN_BUSINESS_CONFIG_FILE=/path/to/config.json
 - **复用宿主准入门**：每个请求先过宿主的 `connection.requestRejection`；
   不从浏览器接收任何身份、凭据或 Cookie。
 - **实例凭据只在服务端拼接**：浏览器伪造的 `Authorization`、
-  `oai-authenticated-*`、`X-Bizsim-Market` 一律不透传（有测试断言）。
+  `oai-authenticated-*`、`X-Foreign-Market` 一律不透传（有测试断言）。
 - **变更动作从严**：仅 POST + JSON（`415` 否决其它类型）、同源 `Origin`
   校验（`403`）、body 上限 16 KB（`413`）、上游超时 10 秒。
 - **上游响应白名单**：非 `application/json` 一律 502，不转发未知内容。
-- **确认地址不乱发**：`BIZSIM_RENTAL_CONFIRM_URL` 只有在
+- **确认地址不乱发**：`SIB_RENTAL_CONFIRM_URL` 只有在
   https（或本机回环 http）、主机名与实例不同、且无凭据/查询串时才下发。
 - **静态资产白名单**：随包前端只按精确文件名从 `browser/` 分发（带 ETag
   条件请求），白名单外与目录穿越一律 404（有测试断言）；代理类端点在
@@ -155,7 +155,7 @@ STILL_IN_BUSINESS_CONFIG_FILE=/path/to/config.json
 | :--- | :--- |
 | 只代理白名单端点；已退役地址（广场/信箱/教师）404 且上游零调用 | 假上游收包断言 |
 | 浏览器伪造身份头不透传；上游只收到实例 `Bearer`；Cookie 不转发 | 逐头断言 |
-| `BIZSIM_PANEL_ORIGIN` 与内网 `BIZSIM_SERVICE_URL` 解耦；非法值 fail-closed 503 | 挂载矩阵断言 |
+| `SIB_PANEL_ORIGIN` 与内网 `SIB_SERVICE_URL` 解耦；非法值 fail-closed 503 | 挂载矩阵断言 |
 | 单机双模：未配服务端时 `panel/config` 落到随包前端、代理端点如实 503、租约配置照常应答 | 挂载矩阵断言 |
 | 随包前端：精确文件名白名单分发、ETag 条件请求 304、未知路径与目录穿越 404 | 断言 |
 | 部署裁剪配置直达生成的 `fw-features.js`；配置不进入口页 | 断言 |

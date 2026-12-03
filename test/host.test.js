@@ -28,7 +28,7 @@ function hostWithRoutes(t) {
 }
 
 test('DSH Host authenticates the browser and proxies only the player scope with instance credentials', async t => {
-  const token = 'synthetic-bizsim-instance-fixture-a';
+  const token = 'synthetic-instance-fixture-alpha';
   const received = [];
   const service = await listen(t, async (request, response) => {
     const chunks = [];
@@ -39,13 +39,13 @@ test('DSH Host authenticates the browser and proxies only the player scope with 
   });
   const { promise: hostPromise, routes } = hostWithRoutes(t);
   const host = await hostPromise;
-  const priorService = process.env.BIZSIM_SERVICE_URL;
-  const priorToken = process.env.BIZSIM_INSTANCE_TOKEN;
-  const priorConfirmation = process.env.BIZSIM_RENTAL_CONFIRM_URL;
+  const priorService = process.env.SIB_SERVICE_URL;
+  const priorToken = process.env.SIB_INSTANCE_TOKEN;
+  const priorConfirmation = process.env.SIB_RENTAL_CONFIRM_URL;
   try {
-    process.env.BIZSIM_SERVICE_URL = service;
-    process.env.BIZSIM_INSTANCE_TOKEN = token;
-    process.env.BIZSIM_RENTAL_CONFIRM_URL = 'https://approval.example/bizsim/rental';
+    process.env.SIB_SERVICE_URL = service;
+    process.env.SIB_INSTANCE_TOKEN = token;
+    process.env.SIB_RENTAL_CONFIRM_URL = 'https://approval.example/gw/rental';
     apply({
       connection: {
         requestRejection(request) {
@@ -57,28 +57,28 @@ test('DSH Host authenticates the browser and proxies only the player scope with 
       webServer: { register(value) { routes.push(value); } },
     });
   } finally {
-    if (priorService === undefined) delete process.env.BIZSIM_SERVICE_URL;
-    else process.env.BIZSIM_SERVICE_URL = priorService;
-    if (priorToken === undefined) delete process.env.BIZSIM_INSTANCE_TOKEN;
-    else process.env.BIZSIM_INSTANCE_TOKEN = priorToken;
-    if (priorConfirmation === undefined) delete process.env.BIZSIM_RENTAL_CONFIRM_URL;
-    else process.env.BIZSIM_RENTAL_CONFIRM_URL = priorConfirmation;
+    if (priorService === undefined) delete process.env.SIB_SERVICE_URL;
+    else process.env.SIB_SERVICE_URL = priorService;
+    if (priorToken === undefined) delete process.env.SIB_INSTANCE_TOKEN;
+    else process.env.SIB_INSTANCE_TOKEN = priorToken;
+    if (priorConfirmation === undefined) delete process.env.SIB_RENTAL_CONFIRM_URL;
+    else process.env.SIB_RENTAL_CONFIRM_URL = priorConfirmation;
   }
 
-  assert.deepEqual(routes.map(item => item.path), ['/api/bizsim', '/fw']);
+  assert.deepEqual(routes.map(item => item.path), ['/api/still-in-business', '/fw']);
   const api = routes[0];
   const request = (path, init) => fetch(host + api.path + path, init);
   const forged = {
     Authorization: 'Bearer supplied-by-browser',
     'oai-authenticated-user-id': 'other-user',
-    'X-Bizsim-Market': 'other-market',
+    'X-Foreign-Market': 'other-market',
   };
   const rejecting = await request('/state', { headers: forged });
   assert.equal(rejecting.status, 401);
   await rejecting.json();
   const headers = { ...forged, Cookie: 'dsh=authenticated' };
   const config = await request('/rental/config', {headers});
-  assert.deepEqual(await config.json(), {ok: true, confirmationUrl: 'https://approval.example/bizsim/rental'});
+  assert.deepEqual(await config.json(), {ok: true, confirmationUrl: 'https://approval.example/gw/rental'});
   // 服务端模式：panel/config 下发服务端可信 origin（fw?server=1 的宿主）。
   const panel = await request('/panel/config', {headers});
   assert.deepEqual(await panel.json(), {ok: true, mode: 'server', panelUrl: service + '/fw?server=1'});
@@ -120,27 +120,27 @@ test('DSH Host authenticates the browser and proxies only the player scope with 
     assert.equal(upstreamHeaders.authorization, `Bearer ${token}`);
     assert.equal(upstreamHeaders.cookie, undefined);
     assert.equal(upstreamHeaders['oai-authenticated-user-id'], undefined);
-    assert.equal(upstreamHeaders['x-bizsim-market'], undefined);
+    assert.equal(upstreamHeaders['x-foreign-market'], undefined);
   }
   assert.equal(received[0].headers.origin, service);
   assert.equal(received[0].body, mutation.body);
 });
 
-test('BIZSIM_PANEL_ORIGIN decouples browser iframe origin from internal BIZSIM_SERVICE_URL and fails closed when invalid', async t => {
-  const token = 'synthetic-bizsim-instance-fixture-panel-origin';
+test('SIB_PANEL_ORIGIN decouples browser iframe origin from internal SIB_SERVICE_URL and fails closed when invalid', async t => {
+  const token = 'synthetic-instance-fixture-panel-origin';
   const mount = async (panelEnv) => {
     const { promise: hostPromise, routes } = hostWithRoutes(t);
     const host = await hostPromise;
     const saved = {
-      service: process.env.BIZSIM_SERVICE_URL,
-      token: process.env.BIZSIM_INSTANCE_TOKEN,
-      panel: process.env.BIZSIM_PANEL_ORIGIN,
+      service: process.env.SIB_SERVICE_URL,
+      token: process.env.SIB_INSTANCE_TOKEN,
+      panel: process.env.SIB_PANEL_ORIGIN,
     };
     try {
-      process.env.BIZSIM_SERVICE_URL = 'http://host.docker.internal:19522';
-      process.env.BIZSIM_INSTANCE_TOKEN = token;
-      if (panelEnv === undefined) delete process.env.BIZSIM_PANEL_ORIGIN;
-      else process.env.BIZSIM_PANEL_ORIGIN = panelEnv;
+      process.env.SIB_SERVICE_URL = 'http://host.docker.internal:19522';
+      process.env.SIB_INSTANCE_TOKEN = token;
+      if (panelEnv === undefined) delete process.env.SIB_PANEL_ORIGIN;
+      else process.env.SIB_PANEL_ORIGIN = panelEnv;
       apply({
         connection: {
           requestRejection(request) {
@@ -151,23 +151,23 @@ test('BIZSIM_PANEL_ORIGIN decouples browser iframe origin from internal BIZSIM_S
         webServer: { register(value) { routes.push(value); } },
       });
     } finally {
-      if (saved.service === undefined) delete process.env.BIZSIM_SERVICE_URL;
-      else process.env.BIZSIM_SERVICE_URL = saved.service;
-      if (saved.token === undefined) delete process.env.BIZSIM_INSTANCE_TOKEN;
-      else process.env.BIZSIM_INSTANCE_TOKEN = saved.token;
-      if (saved.panel === undefined) delete process.env.BIZSIM_PANEL_ORIGIN;
-      else process.env.BIZSIM_PANEL_ORIGIN = saved.panel;
+      if (saved.service === undefined) delete process.env.SIB_SERVICE_URL;
+      else process.env.SIB_SERVICE_URL = saved.service;
+      if (saved.token === undefined) delete process.env.SIB_INSTANCE_TOKEN;
+      else process.env.SIB_INSTANCE_TOKEN = saved.token;
+      if (saved.panel === undefined) delete process.env.SIB_PANEL_ORIGIN;
+      else process.env.SIB_PANEL_ORIGIN = saved.panel;
     }
     return host + routes[0].path;
   };
 
-  // 显式配置浏览器可达的公网/本机面板域：与内部 BIZSIM_SERVICE_URL 解耦。
+  // 显式配置浏览器可达的公网/本机面板域：与内部 SIB_SERVICE_URL 解耦。
   const decoupled = await mount('http://127.0.0.1:19475');
   const okRes = await fetch(decoupled + '/panel/config', {headers: {Cookie: 'dsh=authenticated'}});
   assert.equal(okRes.status, 200);
   assert.deepEqual(await okRes.json(), {ok: true, mode: 'server', panelUrl: 'http://127.0.0.1:19475/fw?server=1'});
 
-  // 非法 BIZSIM_PANEL_ORIGIN（含路径或非 http/https 协议）必须 fail-closed 503，不可悄悄回落到内网地址。
+  // 非法 SIB_PANEL_ORIGIN（含路径或非 http/https 协议）必须 fail-closed 503，不可悄悄回落到内网地址。
   for (const bad of ['javascript:alert(1)', 'https://evil.example/path', 'not-a-url']) {
     const broken = await mount(bad);
     const badRes = await fetch(broken + '/panel/config', {headers: {Cookie: 'dsh=authenticated'}});
@@ -180,14 +180,14 @@ test('BIZSIM_PANEL_ORIGIN decouples browser iframe origin from internal BIZSIM_S
 
 test('standalone mode: the bundled front end is served with a strict whitelist and the proxy fails closed', async t => {
   const saved = {
-    service: process.env.BIZSIM_SERVICE_URL,
-    token: process.env.BIZSIM_INSTANCE_TOKEN,
-    panel: process.env.BIZSIM_PANEL_ORIGIN,
+    service: process.env.SIB_SERVICE_URL,
+    token: process.env.SIB_INSTANCE_TOKEN,
+    panel: process.env.SIB_PANEL_ORIGIN,
   };
-  for (const key of Object.keys(saved)) delete process.env[`BIZSIM_${{service: 'SERVICE_URL', token: 'INSTANCE_TOKEN', panel: 'PANEL_ORIGIN'}[key]}`];
+  for (const key of Object.keys(saved)) delete process.env[`SIB_${{service: 'SERVICE_URL', token: 'INSTANCE_TOKEN', panel: 'PANEL_ORIGIN'}[key]}`];
   t.after(() => {
     for (const [key, value] of Object.entries(saved)) {
-      const env = `BIZSIM_${{service: 'SERVICE_URL', token: 'INSTANCE_TOKEN', panel: 'PANEL_ORIGIN'}[key]}`;
+      const env = `SIB_${{service: 'SERVICE_URL', token: 'INSTANCE_TOKEN', panel: 'PANEL_ORIGIN'}[key]}`;
       if (value === undefined) delete process.env[env];
       else process.env[env] = value;
     }
@@ -205,15 +205,15 @@ test('standalone mode: the bundled front end is served with a strict whitelist a
   });
 
   // 未配置服务端：面板配置仍应答，落到随包前端的单机模式。
-  const panel = await fetch(host + '/api/bizsim/panel/config', {headers: {Cookie: 'dsh=authenticated'}});
+  const panel = await fetch(host + '/api/still-in-business/panel/config', {headers: {Cookie: 'dsh=authenticated'}});
   assert.equal(panel.status, 200);
   assert.deepEqual(await panel.json(), {ok: true, mode: 'local', panelUrl: host + '/fw/fw.html'});
 
   // 代理端点如实 503；租约配置端点不依赖上游，照常应答。
-  const state = await fetch(host + '/api/bizsim/state', {headers: {Cookie: 'dsh=authenticated'}});
+  const state = await fetch(host + '/api/still-in-business/state', {headers: {Cookie: 'dsh=authenticated'}});
   assert.equal(state.status, 503);
-  assert.equal((await state.json()).error, 'BIZSIM_UNCONFIGURED');
-  const rental = await fetch(host + '/api/bizsim/rental/config', {headers: {Cookie: 'dsh=authenticated'}});
+  assert.equal((await state.json()).error, 'SIB_UNCONFIGURED');
+  const rental = await fetch(host + '/api/still-in-business/rental/config', {headers: {Cookie: 'dsh=authenticated'}});
   assert.deepEqual(await rental.json(), {ok: true, confirmationUrl: null});
 
   // 随包前端：未认证 401；入口页与白名单资产可取；条件请求 304；白名单外与目录穿越 404。

@@ -28,7 +28,7 @@ test('服务端插件导出名与 cordis insert id 一致，客户端模块 id �
   const client = read('client.js');
   assert.match(client, new RegExp(`id: '${pkg.name}'`), 'client.js 的 ModuleLoader id 必须等于包名');
   assert.match(client, /iframe/, '托管壳必须以 iframe 承载 FW 前端');
-  assert.match(client, /api\/bizsim\/panel\/config/, '面板地址必须取自服务端配置端点，不得自行拼接');
+  assert.match(client, /api\/still-in-business\/panel\/config/, '面板地址必须取自服务端配置端点，不得自行拼接');
 });
 
 test('files 清单与 engines 声明真实且与代码一致', async () => {

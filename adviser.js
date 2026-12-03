@@ -5,8 +5,8 @@ import path from 'node:path';
 import {DatabaseSync} from 'node:sqlite';
 import {BridgeError, createNativeDshRunner} from './native-runner.js';
 
-const jobsPath = '/api/bizsim/adviser/jobs';
-const profilePath = '/api/bizsim/adviser/profile';
+const jobsPath = '/api/still-in-business/adviser/jobs';
+const profilePath = '/api/still-in-business/adviser/profile';
 const filesByMode = {compare: 'comparison.md', customer: 'delivery.md'};
 const maxArtifactBytes = 128 * 1024;
 const maxBodyBytes = 8 * 1024;
@@ -36,7 +36,7 @@ function profileOf(value) {
 }
 
 function assignedRunner(env = process.env) {
-  const configuredUrl = env.BIZSIM_ADVISER_API_URL;
+  const configuredUrl = env.SIB_ADVISER_API_URL;
   let broker;
   try {
     const url = new URL(configuredUrl);
@@ -46,9 +46,9 @@ function assignedRunner(env = process.env) {
   }
   const childEnv = Object.fromEntries(['PATH', 'HOME', 'USER', 'LOGNAME', 'TMPDIR', 'TEMP', 'TMP', 'LANG', 'LC_ALL', 'SYSTEMROOT'].flatMap(key => env[key] ? [[key, env[key]]] : []));
   return createNativeDshRunner({
-    binary: env.BIZSIM_ADVISER_BIN || 'dsh',
-    model: env.BIZSIM_ADVISER_MODEL || 'codex-gpt-6.1-sol',
-    env: {...childEnv, OPENAI_API_KEY: env.BIZSIM_ADVISER_API_KEY || 'bizsim-player-route', OPENAI_BASE_URL: broker},
+    binary: env.SIB_ADVISER_BIN || 'dsh',
+    model: env.SIB_ADVISER_MODEL || 'codex-gpt-6.1-sol',
+    env: {...childEnv, OPENAI_API_KEY: env.SIB_ADVISER_API_KEY || 'player-route', OPENAI_BASE_URL: broker},
   });
 }
 
@@ -210,7 +210,7 @@ export function createRentalAdviser({getState, getCustomerContext, stageCustomer
       ...(row.order_id ? {orderId: row.order_id, round: row.order_round} : {}),
       createdAt: row.created_at, updatedAt: row.updated_at,
       ...(row.error ? {error: row.status === 'unknown' ? '幕僚执行结果待核查，请勿重复发起同一任务。' : '幕僚未完成工作文件，可核对模型连接后重新委托。', errorCode: row.error} : {}),
-      ...(row.artifact_hash ? {artifact: {name: filesByMode[row.mode], url: 'api/bizsim/adviser/jobs/' + row.id + '/file', sha256: row.artifact_hash}} : {}),
+      ...(row.artifact_hash ? {artifact: {name: filesByMode[row.mode], url: 'api/still-in-business/adviser/jobs/' + row.id + '/file', sha256: row.artifact_hash}} : {}),
       ...(row.execution ? {execution: JSON.parse(row.execution)} : {}),
     };
   }
@@ -261,7 +261,7 @@ export function createRentalAdviser({getState, getCustomerContext, stageCustomer
   async function handle(request) {
     try {
       const url = new URL(request.url);
-      const detail = url.pathname.match(/^\/api\/bizsim\/adviser\/jobs\/([^/]+)\/(file|stage)$/);
+      const detail = url.pathname.match(/^\/api\/still-in-business\/adviser\/jobs\/([^/]+)\/(file|stage)$/);
       const profile = url.pathname === profilePath;
       if (url.search || (!profile && url.pathname !== jobsPath && (!detail || !identifier.test(detail[1])))) fail('NOT_FOUND', '未找到该幕僚任务。', 404);
       const stage = detail?.[2] === 'stage';

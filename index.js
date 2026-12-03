@@ -8,7 +8,7 @@ import {createRentalAdviser} from './adviser.js';
 export const name = 'still-in-business';
 export const inject = ['webServer', 'connection'];
 
-const route = '/api/bizsim';
+const route = '/api/still-in-business';
 const frontRoute = '/fw';
 const maxBodyBytes = 16 * 1024;
 const responseHeaders = {
@@ -40,7 +40,7 @@ function rentalConfirmationUrl(value, host) {
     const instance = new URL('http://' + host);
     const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
     const secure = url.protocol === 'https:' || (url.protocol === 'http:' && local);
-    if (secure && url.hostname !== instance.hostname && url.pathname === '/bizsim/rental' &&
+    if (secure && url.hostname !== instance.hostname && url.pathname.endsWith('/rental') &&
         !url.username && !url.password && !url.search && !url.hash) return url.href;
   } catch {
     // No approval link is advertised unless the origin is usable.
@@ -169,15 +169,15 @@ export function resolveFrontConfig(env) {
 }
 
 export function apply(ctx) {
-  const origin = serviceOrigin(process.env.BIZSIM_SERVICE_URL);
-  const rawPanelOrigin = process.env.BIZSIM_PANEL_ORIGIN;
+  const origin = serviceOrigin(process.env.SIB_SERVICE_URL);
+  const rawPanelOrigin = process.env.SIB_PANEL_ORIGIN;
   const panelConfigured = typeof rawPanelOrigin === 'string' && rawPanelOrigin.trim() !== '';
   const panelOrigin = panelConfigured ? serviceOrigin(rawPanelOrigin.trim()) : origin;
-  const token = process.env.BIZSIM_INSTANCE_TOKEN;
-  const confirmationAddress = process.env.BIZSIM_RENTAL_CONFIRM_URL;
+  const token = process.env.SIB_INSTANCE_TOKEN;
+  const confirmationAddress = process.env.SIB_RENTAL_CONFIRM_URL;
   const available = origin && /^[a-zA-Z0-9_-]{32,256}$/.test(token ?? '');
   const dshHome = process.env.DSH_HOME;
-  const adviserRoot = process.env.BIZSIM_ADVISER_DATA_DIR || (dshHome && path.join(dshHome, 'bizsim', 'rental-adviser'));
+  const adviserRoot = process.env.SIB_ADVISER_DATA_DIR || (dshHome && path.join(dshHome, 'bizsim', 'rental-adviser'));
   const instanceHeaders = {Authorization: 'Bearer ' + token, Accept: 'application/json'};
   async function customerData(endpoint, data) {
     const upstream = await fetch(origin + '/api/sim' + endpoint, {
@@ -192,7 +192,7 @@ export function apply(ctx) {
   }
   if (available && !adviserRoot) {
     // Without an explicit data directory the adviser panel silently disappears; say why.
-    console.warn('[still-in-business] adviser disabled: set BIZSIM_ADVISER_DATA_DIR or DSH_HOME to enable the rental adviser.');
+    console.warn('[still-in-business] adviser disabled: set SIB_ADVISER_DATA_DIR or DSH_HOME to enable the rental adviser.');
   }
   const adviser = available && adviserRoot ? createRentalAdviser({
     dataDir: path.resolve(adviserRoot),
@@ -270,7 +270,7 @@ export function apply(ctx) {
     if (request.method !== endpoint.method) return reply(response, 405, 'METHOD', '此接口未提供这种操作。');
     // 单机模式（未配置服务端）下，面板与租约配置端点照常应答（不依赖上游）；其余端点如实 503。
     if (!available && !['panelConfig', 'config', 'customerConfig'].includes(endpoint.local)) {
-      return reply(response, 503, 'BIZSIM_UNCONFIGURED', '当前 DSH 实例尚未连接商业模拟服务端。');
+      return reply(response, 503, 'SIB_UNCONFIGURED', '当前 DSH 实例尚未连接商业模拟服务端。');
     }
 
     // Derive authentication from this Host instance. No browser identity, credential or cookie is forwarded.
@@ -291,15 +291,16 @@ export function apply(ctx) {
       if (['config','customerConfig'].includes(endpoint.local)) {
         const confirmationUrl = rentalConfirmationUrl(confirmationAddress, request.headers.host);
         const root = confirmationUrl && new URL(confirmationUrl).origin;
+        const base = root ? new URL(confirmationUrl).pathname.replace(/\/rental$/, '') : '';
         const config = endpoint.local === 'config' ? {confirmationUrl} : {
-          confirmationUrl: root ? root + '/bizsim/customer' : null,
-          courseUrl: root ? root + '/bizsim/classroom' : null,
+          confirmationUrl: root ? root + base + '/customer' : null,
+          courseUrl: root ? root + base + '/classroom' : null,
         };
         response.writeHead(200, responseHeaders);
         return response.end(JSON.stringify({ok: true, ...config}));
       }
       if (endpoint.local === 'panelConfig') {
-        // 面板地址双模：显式配置的 BIZSIM_PANEL_ORIGIN 非法时 fail-closed（不悄悄回落）；
+        // 面板地址双模：显式配置的 SIB_PANEL_ORIGIN 非法时 fail-closed（不悄悄回落）；
         // 配置了可用服务端就进服务端权威模式（/fw?server=1，经济与身份在服务端）；
         // 什么都没配就是单机模式——用插件自带前端（/fw/fw.html），本地引擎加浏览器存档。
         if (panelConfigured && !panelOrigin) {
@@ -346,13 +347,13 @@ export function apply(ctx) {
         signal: AbortSignal.timeout(10_000),
       });
       if (!/^application\/json(?:\s*;|$)/i.test(upstream.headers.get('content-type') ?? '')) {
-        return reply(response, 502, 'BIZSIM_RESPONSE', '商业模拟服务返回了无法读取的响应。');
+        return reply(response, 502, 'SIB_RESPONSE', '商业模拟服务返回了无法读取的响应。');
       }
       const text = await upstream.text();
       response.writeHead(upstream.status, responseHeaders);
       response.end(text);
     } catch {
-      if (!response.headersSent) reply(response, 502, 'BIZSIM_UNAVAILABLE', '暂时无法连接商业模拟，请稍后重试。');
+      if (!response.headersSent) reply(response, 502, 'SIB_UNAVAILABLE', '暂时无法连接商业模拟，请稍后重试。');
     }
   }
 
