@@ -5,7 +5,7 @@
 ![Node](https://img.shields.io/badge/node-%E2%89%A524-brightgreen)
 ![DSH](https://img.shields.io/badge/DSH-0.2.1--rc.5-blue)
 
-**活过第一年（Still in Business）** 的 DSH 插件：**装上即玩的单机经营模拟**——游戏前端与本地引擎随包分发，进度存浏览器，不需要任何服务端；也可选连接游戏服务端进入服务端权威模式，此时插件承担「已认证的代理 + 幕僚桥」。
+**活过第一年（Still in Business）** 的 DSH 插件：**装上即玩的单机经营模拟**——游戏前端与本地引擎随包分发，进度存浏览器，不需要任何服务端；也可选接入由部署方提供的远程运行时（由运行时权威裁决），此时插件承担「已认证的代理 + 幕僚桥」。
 
 **EN**: DSH plugin for **Still in Business (活过第一年)**, a business simulation game. Play standalone out of the box — the front end and local engine ship with the plugin, saves live in the browser. Optionally connect a game server for server-authoritative play; the plugin then proxies actions, state and adviser artifacts, and never owns the economy.
 
@@ -29,7 +29,7 @@
 - 🪪 **创始人档案**：玩法统计 → 能力雷达 → 可复制/打印的创始人 CV
 - 🤖 **AI 幕僚桥**（可选）：任务队列、交付物 SHA-256 存证、配额与失败分类
 - 🔒 **安全默认**：实例凭据永不过浏览器、静态资产白名单、fail-closed
-- 🧪 **23 项测试守卫**：零依赖零构建，`npm test` 即跑
+- 🧪 **28 项测试守卫**：零依赖零构建，`npm test` 即跑
 
 ## 1. 它是什么
 
@@ -38,28 +38,29 @@
 *"Still in business after a year"*，而破产结算语是 *"most real companies die from
 running out of money, not out of ideas"*。插件有两种运行模式：
 
-| | 单机模式（默认） | 服务端模式（可选） |
+| | 单机模式（默认） | 远程运行时模式（可选） |
 | :--- | :--- | :--- |
-| 需要什么 | 只需 DSH | 游戏服务端 + 实例凭据 |
-| 前端来源 | 插件自带 `browser/`（`/fw/fw.html`） | 游戏服务端（`/fw?server=1`） |
-| 经济引擎 | 本地引擎（浏览器内） | 服务端唯一权威 |
-| 进度存档 | 浏览器 localStorage | 服务端账本 |
+| 需要什么 | 只需 DSH | 远程运行时 + 访问凭据 |
+| 前端来源 | 插件自带 `browser/`（`/fw/fw.html`） | 远程运行时（`/fw?server=1`） |
+| 经济引擎 | 本地引擎（浏览器内） | 运行时唯一权威 |
+| 进度存档 | 浏览器 localStorage | 运行时账本 |
 | 幕僚与租约确认 | 不可用 | 可用 |
 
 单机模式**装上即可玩**：面板 iframe 加载随包前端，本地引擎跑经济，存档在
-浏览器里，什么环境变量都不用配。服务端模式下经营裁决全在服务端，浏览器
+浏览器里，什么环境变量都不用配。远程运行时模式下经营裁决全在运行时，浏览器
 只是投影；插件不自绘经营界面，只做「已认证的代理 + 幕僚桥」：
 
 - 在 DSH 侧栏注册「商业模拟」面板，`main` 区用受限 iframe 加载
-  `/fw/fw.html`（单机）或游戏服务端的 `/fw?server=1`（服务端）；
+  `/fw/fw.html`（单机）或远程运行时的 `/fw?server=1`（可选）；
 - 在服务端注册 `/api/still-in-business/*` 路由，把玩家的动作、观测、状态与幕僚产物
-  用**实例凭据**（`Bearer SIB_INSTANCE_TOKEN`）代理到实例 API。
+  用**访问凭据**代理到运行时；凭据只在宿主侧拼接。
 
 ```
 DSH 控制台
  ├─ 侧栏「商业模拟」 ─ main 区 iframe ─┬─► 插件自带前端 /fw/fw.html      （单机，默认）
- │                                     └─► 游戏服务端 /fw?server=1      ← SIB_PANEL_ORIGIN（可选）
- └─ 插件路由 /api/still-in-business/* ─ Bearer 实例凭据 ─► 实例 API /api/sim/* ← SIB_SERVICE_URL（可选）
+ │                                     └─► 远程运行时 /fw?server=1     ← SIB_PANEL_ORIGIN（可选）
+ └─ 插件路由 /api/still-in-business/* ─ 访问凭据 ─► 远程运行时          ← SIB_SERVICE_URL（可选）
+       └─ 白名单端点：动作 / 观测 / 状态 / 面板与配置 / 幕僚任务与产物
        ├─ /action /observations /state            （动作·观测·状态，requestId 幂等）
        ├─ /panel/config /rental/config /customer/config
        └─ /adviser/jobs /adviser/profile /adviser/jobs/:id/file /adviser/jobs/:id/stage
@@ -79,8 +80,8 @@ DSH 控制台
 
 ## 3. 前置条件
 
-**单机模式无需任何前置条件**——装上就能玩。只有服务端模式需要连一个
-可访问的游戏服务端（服务端是独立项目，获取方式见本插件发布页）。
+**单机模式无需任何前置条件**——装上就能玩。只有远程运行时模式需要连一个
+可访问的运行时（它是独立项目，获取方式见本插件发布页）。
 未配置服务端时插件如实降级：面板进入单机模式，代理类端点返回
 503 `SIB_UNCONFIGURED`，不会装作已连接。
 
@@ -106,14 +107,15 @@ dsh plugin add https://github.com/winston003/dsh-plugin-still-in-business
 
 | 变量 | 必填 | 说明 |
 | :--- | :--- | :--- |
-| `SIB_SERVICE_URL` | 是 | 游戏实例 API 的 origin（`/api/sim/*` 的根）。必须是纯 origin（http/https，无路径） |
+| `SIB_SERVICE_URL` | 是 | 远程运行时的 origin。必须是纯 origin（http/https，无路径） |
 | `SIB_INSTANCE_TOKEN` | 是 | 该实例的 Bearer 凭据（32–256 位 `A-Za-z0-9_-`） |
 | `SIB_PANEL_ORIGIN` | 建议 | 浏览器可达的面板 origin（iframe 加载 `<origin>/fw?server=1`）。容器内 `SIB_SERVICE_URL` 常是内网地址，浏览器打不开时必须显式配置；非法值（带路径/非 http 协议）fail-closed 503 |
 | `SIB_RENTAL_CONFIRM_URL` | 否 | 租约确认服务的地址（路径需以 `/rental` 结尾；面板的 customer / course 入口按同前缀推导）；仅在接受 https 或本机回环、且主机名与实例不同、无凭据无查询串时下发给面板 |
 | `SIB_ADVISER_DATA_DIR` | 否 | 幕僚工作区目录；缺省用 `$DSH_HOME/still-in-business/rental-adviser`。两者都没有时幕僚面板关闭并打日志说明 |
-| `SIB_ADVISER_API_URL` | 否 | 幕僚任务的自定义运行端（缺省 spawn 宿主 `dsh`） |
-| `DSH_ADVISER_BIN` / `DSH_ADVISER_MODEL` | 否 | 幕僚原生执行的二进制与模型 |
-| `OPENAI_API_KEY` / `OPENAI_BASE_URL` | 幕僚需要 | 幕僚任务的模型路由 |
+| `SIB_ADVISER_API_URL` | 幕僚必填 | 模型服务的 OpenAI 兼容 baseURL（会作为子进程的 `OPENAI_BASE_URL`）；不配则幕僚桥返回 503 `DSH_NOT_CONFIGURED` |
+| `DSH_ADVISER_BIN` / `DSH_ADVISER_MODEL` | 否 | 幕僚原生执行的二进制与模型（缺省 `dsh`；`dsh --version` 必须为钉住版本） |
+| `SIB_ADVISER_API_KEY` | 否 | 模型服务的 API key（缺省占位值 `player-route`） |
+| `OPENAI_API_KEY` / `OPENAI_BASE_URL` | 幕僚需要 | 子进程的模型路由 |
 
 ### 部署裁剪（特性开关，可选）
 
@@ -153,16 +155,21 @@ STILL_IN_BUSINESS_CONFIG_FILE=/path/to/config.json
 
 - **复用宿主准入门**：每个请求先过宿主的 `connection.requestRejection`；
   不从浏览器接收任何身份、凭据或 Cookie。
-- **实例凭据只在服务端拼接**：浏览器伪造的 `Authorization`、
+- **访问凭据只在宿主侧拼接**：浏览器伪造的 `Authorization`、
   `oai-authenticated-*`、`X-Foreign-Market` 一律不透传（有测试断言）。
-- **变更动作从严**：仅 POST + JSON（`415` 否决其它类型）、同源 `Origin`
-  校验（`403`）、body 上限 16 KB（`413`）、上游超时 10 秒。
+- **变更动作从严**：仅 POST + JSON（`415` 否决其它类型）、要求 `Origin` 存在且与
+  `Host` 同源（`403`；宿主准入也做同一道围栏，插件侧不依赖它）、body 上限 16 KB
+  （`413`）、上游超时 10 秒。
 - **上游响应白名单**：非 `application/json` 一律 502，不转发未知内容。
 - **确认地址不乱发**：`SIB_RENTAL_CONFIRM_URL` 只有在
-  https（或本机回环 http）、主机名与实例不同、且无凭据/查询串时才下发。
+  https（或本机回环 http）、主机名与运行时不同、且无凭据/查询串时才下发。
 - **静态资产白名单**：随包前端只按精确文件名从 `browser/` 分发（带 ETag
   条件请求），白名单外与目录穿越一律 404（有测试断言）；代理类端点在
-  未配置服务端时如实 503，不装作已连接。
+  未配置运行时如实 503，不装作已连接。
+- **同源前端的信任边界**：单机模式下 `/fw` 与宿主同源，随包前端因此拥有与控制台
+  相同的 DOM / 同源 RPC 权限（会话 Cookie 是 `HttpOnly`，读不到）。升级 `browser/`
+  等同于发布宿主代码；需要更强隔离时把面板放到独立 origin，而不是加 `sandbox`
+  （同源 iframe 的 sandbox 等于没有，去掉 `allow-same-origin` 又会弄坏单机存档）。
 
 ## 7. 开发与测试
 

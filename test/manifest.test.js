@@ -37,9 +37,9 @@ test('files 清单与 engines 声明真实且与代码一致', async () => {
   }
   assert.ok(pkg.files.includes('browser'), 'files 必须包含随包前端目录 browser/');
   assert.equal(pkg.engines?.node, '>=24', '必须声明 Node >= 24');
-  const pinned = /DSH (0\.\d+\.\d+-rc\.\d+)/.exec(read('native-runner.js'))?.[1];
-  assert.ok(pinned, 'native-runner 必须钉住一个 DSH 引擎版本');
-  assert.equal(pkg.engines?.dsh, pinned, 'engines.dsh 必须与 native-runner 钉住的版本一致');
+  const {DSH_VERSION} = await import('../native-runner.js');
+  assert.match(DSH_VERSION, /^\d+\.\d+\.\d+-rc\.\d+$/, 'native-runner 必须导出一个钉住的 DSH 引擎版本');
+  assert.equal(pkg.engines?.dsh, DSH_VERSION, 'engines.dsh 必须与 native-runner 导出的 DSH_VERSION 一致');
 });
 
 test('随包前端：入口页引用相对路径，资产齐全，且与 index.js 白名单一致', async () => {
