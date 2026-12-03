@@ -1,6 +1,9 @@
 # dsh-plugin-still-in-business
 
 [![CI](https://github.com/winston003/dsh-plugin-still-in-business/actions/workflows/ci.yml/badge.svg)](https://github.com/winston003/dsh-plugin-still-in-business/actions/workflows/ci.yml)
+[![License: MIT (bridge) / AGPL-3.0 (game)](https://img.shields.io/badge/License-MIT%20%2B%20AGPL--3.0-blue.svg)](#-许可与商标)
+![Node](https://img.shields.io/badge/node-%E2%89%A524-brightgreen)
+![DSH](https://img.shields.io/badge/DSH-0.2.1--rc.5-blue)
 
 **活过第一年（Still in Business）** 的 DSH 插件：**装上即玩的单机经营模拟**——游戏前端与本地引擎随包分发，进度存浏览器，不需要任何服务端；也可选连接游戏服务端进入服务端权威模式，此时插件承担「已认证的代理 + 幕僚桥」。
 
@@ -12,16 +15,21 @@
 >
 > 📦 **发行形态**：本仓库是 SIB 插件的上游主干。单机形态开箱即用；服务端形态由各部署方自行接入（环境变量见下）。上游主干上验证过的改进，会被各部署形态持续继承。
 
-| | |
-| :--- | :--- |
-| 版本 | 0.1.0 |
-| 许可 | MIT（插件桥接代码）；随包前端 `browser/` 为 AGPL-3.0 |
-| 随包前端 | 完整游戏前端 + 本地引擎，单机可玩 |
-| 运行时依赖 | 无。只使用宿主注入的 `webServer` / `connection` |
-| Node | `>=24`（幕僚桥使用 `node:sqlite`） |
-| 已测 DSH | `0.2.1-rc.5`（幕僚任务对引擎版本有硬校验） |
+| 🏠 标题 | 🏢 经营中 | 🧩 可裁剪 | 🌐 多语言 |
+| :---: | :---: | :---: | :---: |
+| ![标题](assets/screenshot-title.png) | ![经营](assets/screenshot-game.png) | ![开关](assets/screenshot-modules.png) | ![西语](assets/screenshot-spanish.png) |
 
----
+## ✨ 特性
+
+- 🎒 **单机即玩**：随包前端 + 本地引擎 + 浏览器存档，零配置零依赖零账号
+- 🏛️ **服务端权威模式**（可选）：现金、订单、交付的裁决全在服务端，浏览器只是投影
+- 🧩 **部署裁剪**：部署方特性开关——硬关 / 锁定常开 / 用户自选三态，fail-open 到全量
+- 🕹️ **用户侧开关**：玩家可在设置中自选入口与模块（部署锁定优先）
+- 🗣️ **多语言**：中文 / English / Español / Português / Français / Deutsch，浏览器语言自动识别，`FW_I18N.register` 社区语言包 API
+- 🪪 **创始人档案**：玩法统计 → 能力雷达 → 可复制/打印的创始人 CV
+- 🤖 **AI 幕僚桥**（可选）：任务队列、交付物 SHA-256 存证、配额与失败分类
+- 🔒 **安全默认**：实例凭据永不过浏览器、静态资产白名单、fail-closed
+- 🧪 **23 项测试守卫**：零依赖零构建，`npm test` 即跑
 
 ## 1. 它是什么
 
@@ -51,7 +59,7 @@ running out of money, not out of ideas"*。插件有两种运行模式：
 DSH 控制台
  ├─ 侧栏「商业模拟」 ─ main 区 iframe ─┬─► 插件自带前端 /fw/fw.html      （单机，默认）
  │                                     └─► 游戏服务端 /fw?server=1      ← SIB_PANEL_ORIGIN（可选）
- └─ 插件路由 /api/still-in-business/* ─ Bearer 实例凭据 ─► 实例 API /api/sim/*     ← SIB_SERVICE_URL（可选）
+ └─ 插件路由 /api/still-in-business/* ─ Bearer 实例凭据 ─► 实例 API /api/sim/* ← SIB_SERVICE_URL（可选）
        ├─ /action /observations /state            （动作·观测·状态，requestId 幂等）
        ├─ /panel/config /rental/config /customer/config
        └─ /adviser/jobs /adviser/profile /adviser/jobs/:id/file /adviser/jobs/:id/stage
@@ -66,8 +74,7 @@ DSH 控制台
 | `adviser.js` | 幕僚桥：任务队列（落盘 + 幂等收据）、人设读写、交付物 SHA-256 冻结与下载 |
 | `native-runner.js` | 幕僚任务的原生执行器：spawn 宿主 `dsh headless`，配额失败与执行失败分类、超时/中断不自动重跑 |
 | `browser/` | 随包的完整游戏前端（AGPL-3.0）：单机模式的完整游戏；快照与改动见 [browser/PROVENANCE.md](./browser/PROVENANCE.md) |
-| `browser/fw-features.js` | 特性开关引导：合并部署配置与用户偏好，暴露 `FW_FEATURES` |
-| `browser/fw-title-slots.js` | 标题页槽位注册表：内建条目 + 模块/社区注册条目同场竞技（模块化切口） |
+| `docs/ARCHITECTURE.md` | 架构文档：分层、运行模式、模块化切口与演进原则 |
 | `cordis.patch.yml` | cordis 插入配置（`dsh plugin add` 依据） |
 
 ## 3. 前置条件
@@ -130,6 +137,10 @@ STILL_IN_BUSINESS_CONFIG_FILE=/path/to/config.json
 （配置行 + 引导脚本），改配置重启宿主即生效。后续回归的内容
 （引导剧情、每日挑战、求职档案等）会注册为新的开关键，默认开放。
 
+**玩家也可以自己开关**：标题页「⚙️ Settings → 🧩 Modules」里，未被部署锁定的入口
+与模块可由玩家自由开/关（偏好存浏览器，部署锁定优先 🔒）。开关只影响入口可见性，
+经济与判定不受影响。
+
 ### 多语言（自动识别 + 社区语言包）
 
 内置语言：**English**（源语言）、**中文**、**Español**、**Português**、**Français**、**Deutsch**。
@@ -137,10 +148,6 @@ STILL_IN_BUSINESS_CONFIG_FILE=/path/to/config.json
 - **自动识别**：首次访问按浏览器语言自动选择界面语言（不支持的语言回落英文）；在设置里手选后以手选为准（存浏览器）。
 - **社区语言包**：注册即可用——`FW_I18N.register(lang, dict)`（运行时）或直接向本仓提交词典 PR；未翻译条目自动回落英文。
 - 词典随包分发（无网络请求）；词条键为英文源串，含 `{}` 的模板可重排语序。
-
-**玩家也可以自己开关**：标题页「⚙️ Settings → 🧩 Modules」里，未被部署锁定的入口
-与模块可由玩家自由开/关（偏好存浏览器，部署锁定优先 🔒）。开关只影响入口可见性，
-经济与判定不受影响。
 
 ## 6. 安全模型
 
@@ -157,9 +164,30 @@ STILL_IN_BUSINESS_CONFIG_FILE=/path/to/config.json
   条件请求），白名单外与目录穿越一律 404（有测试断言）；代理类端点在
   未配置服务端时如实 503，不装作已连接。
 
-## 7. 已验证 / 未验证
+## 7. 开发与测试
 
-跑 `npm test`，9 项全过（本地 Node 24）。
+零依赖、零构建：原生 ES modules + 经典脚本，`npm test` 直接跑（Node ≥ 24）。
+
+```
+index.js client.js adviser.js native-runner.js   插件桥接层（MIT）
+browser/                                          游戏前端（AGPL-3.0，随包分发）
+  ├─ fw-economy.js fw-state.js fw-grid.js         模拟：经济/状态/网格
+  ├─ fw-idea-career.js                            想法模型 · 创意实验室 · 侦察
+  ├─ fw-title-slots.js                            标题槽位注册表（模块化切口）
+  ├─ fw-features.js                               特性开关引导（部署配置 + 用户偏好）
+  ├─ fw-i18n.js                                   多语言（zh/es/pt/fr/de + 注册 API）
+  └─ fw-scene3d.js fw-shell.css …                 3D 场景与界面
+test/                                             23 项测试（零依赖）
+```
+
+- **模块化切口**：标题页按钮走 `FW_TITLE_SLOTS` 注册表（`add/visible/render/dispatch`），
+  新入口 = 注册一个条目；特性开关经 `FW_FEATURES` 统一生效；
+  社区语言包经 `FW_I18N.register` 注册。扩展协议详见 [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)。
+- 提交前：`npm test` 全绿 + README 声明与代码一致（这是收录评审的硬标准）。
+
+## 8. 已验证 / 未验证
+
+跑 `npm test`，23 项全过（本地 Node 24，CI 同绿）。
 
 | 已验证 | 方法 |
 | :--- | :--- |
@@ -170,6 +198,8 @@ STILL_IN_BUSINESS_CONFIG_FILE=/path/to/config.json
 | 随包前端：精确文件名白名单分发、ETag 条件请求 304、未知路径与目录穿越 404 | 断言 |
 | 部署裁剪配置直达生成的 `fw-features.js`；配置不进入口页 | 断言 |
 | manifest 一致性：`dsh.bundle`、cordis insert id、客户端模块 id、`files` 清单、`engines.dsh` 与代码钉住版本、入口页资产引用与分发白名单一致 | manifest 守卫测试 |
+| 标题槽位注册表：可见性条件、特性过滤、渲染分区、同 id 覆盖、派发协议 | 注册表契约测试 |
+| 用户开关：部署锁优先、用户偏好持久化与合并、损坏存档视为空 | 引导脚本沙盒断言 |
 | 服务端模式同代插件已在本地 DSH 实例 + 游戏服务端拓扑真机跑通（面板加载、动作代理、幕僚桥） | 本仓代码源自该内部版本的稳定线 |
 | 单机模式已在本地 DSH 实例真机跑通（新开局、经营时钟、每日结算、刷新后存档恢复） | 真机验证 |
 
@@ -183,7 +213,18 @@ STILL_IN_BUSINESS_CONFIG_FILE=/path/to/config.json
 3. 单机：开一局经营并刷新页面，进度应仍在（localStorage）；服务端：做一次无害动作（如改公司名），服务端账本出现对应分录；
 4. 从 cordis 配置移除本插件后重启，「商业模拟」不再出现。
 
-## 8. 许可与商标
+## 9. 路线图
+
+**一个确定性模拟内核，多种表面**——DSH 插件 → Web/PWA → 微信小游戏 → 桌面端；
+内容包、模块 API、确定性回放与竞技排行。完整版见 [ROADMAP.md](./ROADMAP.md)（含不做清单）。
+
+## 10. 参与贡献
+
+欢迎一切形式的参与：模块与窗口、内容与事件、语言包、文档、安全反馈。
+开发环境、目录结构、扩展协议与贡献规范见 [CONTRIBUTING.md](./CONTRIBUTING.md)，
+架构与扩展协议详见 [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)。
+
+## 11. 许可与商标
 
 - 插件桥接代码（仓库根的 `index.js` / `client.js` / `adviser.js` /
   `native-runner.js`）：**MIT**，见 [LICENSE](./LICENSE)。
