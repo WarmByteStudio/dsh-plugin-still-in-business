@@ -284,16 +284,10 @@ function lastGame() {
 }
 function renderTitle() {
   const g = lastGame(), n = Object.keys(allProjects()).length;
-  const b = (act, ic, label, sub, main) => `<button class="tb${main ? ' main' : ''}" data-t="${act}"><i>${ic}</i><span>${label}${sub ? `<small>${sub}</small>` : ''}</span></button>`;
-  // [已注释: FW Daily 每日猜生死、Challenges 固定挑战赛、Profile 求职简历与 Leaderboard 本地榜按钮]
-  // 原因: 已商议将其注释留存；保留 Quick 想法快测、New game、Scout 侦察模式、Load、Settings、How to play。
   const feat = window.FW_FEATURES || { off: () => false };
-  tbtns.innerHTML = (g ? b('continue', '▶️', 'Continue', `${esc(g.name)} · day ${g.day} · ${money(g.cash)}`, true) : '')
-    + (feat.off('ideaLab') ? '' : b('quick', '⚡', 'Test my idea', 'Is it profitable in 100 futures?', !g))
-    + b('new', '➕', 'New game', g ? '' : 'Start your first company')
-    + (feat.off('scout') ? '' : b('scout', '🕵️', 'Scout mode', 'Judge startups like an investor'))
-    // [已删: Daily / trials 标题页按钮与 profile / ranking 迷你入口] 停用。
-    + `<div class="tmini">${[n ? ['load', '🗂️ Load'] : null, ['settings', '⚙️ Settings'], feat.off('mentor') ? null : ['howto', '❓ How to play']].filter(Boolean).map(([k, l]) => `<button data-t="${k}">${l}</button>`).join('')}</div>`;
+  const state = { g, n, esc, money };
+  // 标题按钮由槽位注册表渲染（fw-title-slots.js）：内建条目 + 恢复模块 + 社区注册条目同场竞技。
+  tbtns.innerHTML = FW_TITLE_SLOTS.render(FW_TITLE_SLOTS.visible(feat, state), state);
 }
 function titlePanel(title, html) {
   tsetb.classList.remove('wide'); tsetb.innerHTML = `<h2>${title}</h2>${html}<div class="mbtns"><button class="btn" data-tclose>Close</button></div>`;
@@ -304,6 +298,7 @@ tbtns.addEventListener('click', e => {
   const t = e.target.closest('[data-t]'); if (!t) return;
   const gated = TITLE_FEATURE[t.dataset.t];
   if (gated && window.FW_FEATURES && FW_FEATURES.off(gated)) return;
+  if (window.FW_TITLE_SLOTS && FW_TITLE_SLOTS.dispatch(t.dataset.t)) return;
   switch (t.dataset.t) {
     case 'continue': { const g = lastGame(); if (g !== S) loadProject(g.id); hideTitle(); if (!document.getElementById('modal').hidden || modalQ.length) showModal(); break; }
     case 'new': case 'load': case 'scout':

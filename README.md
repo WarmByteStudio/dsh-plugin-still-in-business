@@ -64,6 +64,8 @@ DSH 控制台
 | `adviser.js` | 幕僚桥：任务队列（落盘 + 幂等收据）、人设读写、交付物 SHA-256 冻结与下载 |
 | `native-runner.js` | 幕僚任务的原生执行器：spawn 宿主 `dsh headless`，配额失败与执行失败分类、超时/中断不自动重跑 |
 | `browser/` | 随包的完整游戏前端（AGPL-3.0）：单机模式的完整游戏；快照与改动见 [browser/PROVENANCE.md](./browser/PROVENANCE.md) |
+| `browser/fw-features.js` | 特性开关引导：合并部署配置与用户偏好，暴露 `FW_FEATURES` |
+| `browser/fw-title-slots.js` | 标题页槽位注册表：内建条目 + 模块/社区注册条目同场竞技（模块化切口） |
 | `cordis.patch.yml` | cordis 插入配置（`dsh plugin add` 依据） |
 
 ## 3. 前置条件
