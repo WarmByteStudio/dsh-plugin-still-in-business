@@ -19,7 +19,7 @@ function showModal() {
 }
 function gameOver() {
   sfx('bad');
-  // [已删: FW TRIALS 挑战失败结算 finishTrial(false, true) 与本地排行榜文案] 停用。
+  if (S.trial && !S.trial.done) finishTrial(false, true);
   modal('💸 Bankrupt', `<p>${esc(S.name)} ran out of cash. That's startups: most real companies die from running out of money, not out of ideas.</p><p class="note">You reached day ${S.day} with ${S.customers} customers.</p>`, [{ t: 'Back to menu', f: showHome }]);
 }
 

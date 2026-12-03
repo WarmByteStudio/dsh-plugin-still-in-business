@@ -572,13 +572,13 @@ function readCfg(form) {
 function showHome() {
   document.getElementById('modal').hidden = true; modalQ = [];
   document.getElementById('home').hidden = false;
-  if (!['projects', 'new', 'scout', 'profile', 'ranking'].includes(homeTab)) homeTab = 'projects';
+  if (!['projects', 'new', 'scout', 'profile', 'ranking', 'trials'].includes(homeTab)) homeTab = 'projects';
   const all = Object.values(allProjects());
   const tabBtn = (k, l) => `<button class="btn ${homeTab === k ? '' : 'sec'}" data-h="${k}">${l}</button>`;
   // [已注释: FW Challenges / Profile / Leaderboard 三个标签页]
   // 原因: 已商议将其注释留存；保留「My projects 我的项目」「New project 新建项目」「Scout 侦察模式」。
   let h = `<p class="logo">Still <span>in Business</span></p><p class="sub">Start in a garage, grow your company, and see whether the idea could work in real life.</p>
-  <div class="hometabs">${tabBtn('projects', '🗂️ My projects')}${tabBtn('new', '➕ New project')}${tabBtn('scout', '🕵️ Scout')}${tabBtn('profile', '🪪 Profile')}${tabBtn('ranking', '🏆 Leaderboard')}</div>`;
+  <div class="hometabs">${tabBtn('projects', '🗂️ My projects')}${tabBtn('new', '➕ New project')}${tabBtn('scout', '🕵️ Scout')}${tabBtn('profile', '🪪 Profile')}${tabBtn('ranking', '🏆 Leaderboard')}${tabBtn('trials', '🎯 Challenges')}</div>`;
   if (homeTab === 'projects') {
     h += all.length ? all.sort((a, b) => b.created - a.created).map(p => `<div class="proj"><div class="grow"><b>${esc(p.name)}</b> <span class="diff d-${p.preset}">${PRESET_LABEL[p.preset]}</span>${p.over ? ' 💸' : p.won ? ' 🦄' : ''}
       <small>${esc(INDUSTRIES[p.industry].n)} · ${COUNTRIES[p.cfg.country].n} · day ${p.day} · ${p.customers} customers</small></div>
@@ -586,6 +586,7 @@ function showHome() {
       : '<p class="note">No projects yet. Create your first one.</p>';
   } else if (homeTab === 'scout') h += scoutHTML();
   else if (homeTab === 'profile') h += profileHTML();
+  else if (homeTab === 'trials') h += trialsHTML();
   else if (homeTab === 'ranking') {
     // 🏆 本地排行榜（已恢复）：全部项目按 最佳估值 × 难度乘数 排序，纯本地数据。
     const list = all.filter(p => rankFilter === 'all' || p.preset === rankFilter).sort((a, b) => score(b) - score(a));

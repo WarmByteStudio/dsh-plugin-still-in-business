@@ -142,6 +142,8 @@ function endDay() {
   // new day
   S.day++; S.min = 9 * 60; nightT = 1.6; ovText = null;
   ideaNewDay(); meetingsNewDay();
+  checkTrial();
+  if (S.trial && !S.trial.done && S.price !== S.trial.lp) { act('price', S.price); S.trial.lp = S.price; }
   // [已删: FW TRIALS 每日挑战赛判定 checkTrial() 与价格决策录屏] 停用。
   if (S.day % 2 === 0) refreshCandidates();
   investorCheck();

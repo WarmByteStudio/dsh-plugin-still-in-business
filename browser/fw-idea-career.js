@@ -524,7 +524,8 @@ function printMemo() { printMarkdown(memoMarkdown()); }
 // =====================================================================
 // [已注释] TRIAL_KEY / PROFILE_KEY 存储键：固定挑战赛 TRIALS 与个人求职门户 Profile 已停用
 // 保留 SCOUT_KEY 以维持 Scout 侦察模式正常运行。
-const SCOUT_KEY = STORE + '-scout'; // , TRIAL_KEY = STORE + '-trials', PROFILE_KEY = STORE + '-profile';
+const SCOUT_KEY = STORE + '-scout';
+const TRIAL_KEY = STORE + '-trials'; // 挑战赛成绩（奖牌/次数/最佳）：Profile 能力雷达 execution 维度与本地挑战页共同消费。
 function trMD(md) {   // translate a Markdown export (memo / deck / CV / pitch) line by line; headings, table cells and comma lists go through tr(), structure is kept
   if (LANG === 'en') return md;
   const noLat = s => !/[A-Za-z]/.test(s.replace(/¥[\d,]+(?:\.\d+)?[kMB]/g, '').replace(/\bP\d+\b/g, '').replace(/Brier/g, ''));   // ¥40.0k suffixes, P10/P90 and Brier are intentional Latin in translated lines
@@ -684,9 +685,7 @@ function scoutHTML() {
 }
 
 // [已删: FW 5 关固定挑战剧本 TRIALS 与 FW- 回放校验码（TRIALS / trialHire / startTrial / checkTrial / trialCode / finishTrial / trialsHTML）]
-// 硬编码单机挑战关已停用；下方保留空实现兼容调用点。
-function act() {}
-function checkTrial() {}
+// 硬编码单机挑战关已停用；下方保留空实现兼容调用点。   // 挑战模式决策录屏（campaign/price 等统一入口）
 
 // ---------------------------------------------------------------------
 // ⚡ TEST MY IDEA: one line, a business model and a price → the Memo's stress test in under a minute
@@ -867,6 +866,74 @@ function dailyText(n, cases, r) {
 function track() { /* External telemetry disabled in FW 服务端 local/hosted shell. */ }
 
 // ---------------------------------------------------------------------
+// 🎯 CHALLENGES（已恢复）：同一想法、同一隐藏真相、同一开局 → 结果可比较。纯客户端模拟，server 模式亦可玩。
+// 剧本数组为本线 ¥ 适配版；函数体源自上游 AGPL 实现（AGPL 同源合法）。
+const TRIALS = [
+  { id: 'cafe', ic: '☕', t: 'Save the café', brief: 'Your café opened with a big team and prices that scare people away. Become profitable before the money runs out.', seed: 1101, preset: 'student', days: 60,
+    f: { industry: 'food', aud: 'b2c', price: 466, q_scale: 'local', q_pain: 'annoying', q_alt: 'many', q_sure: 'guess', ch: ['local', 'community'] },
+    setup: () => { S.cash = 119880; ['support', 'support', 'mkt'].forEach(r => trialHire(r, 2)); },
+    goal: 'Profitable on 5 of the last 7 days by day 60', ok: () => profitDays() >= 5, score: () => Math.round(valuation()), unit: 'valuation', fmt: money, medals: [1332000, 2997000, 5328000] },
+  { id: 'validate', ic: '🧪', t: 'Validate before you burn', brief: 'A B2B software idea and $10k. Find out what customers really pay, and sign 3 customers.', seed: 2202, preset: 'student', days: 50,
+    f: { industry: 'saas', aud: 'b2b', price: 999, q_scale: 'national', q_pain: 'costly', q_alt: 'manual', q_sure: 'guess', ch: ['sales', 'partners'] },
+    setup: () => { S.cash = 66600; }, endOnGoal: true,
+    goal: 'Test willingness to pay, need and churn, and have 3+ customers', ok: () => ['wtp', 'need', 'churn'].every(k => S.idea.src[k]) && S.customers >= 3, score: () => Math.round(S.cash - (S.loan ? S.loan.bal : 0)), unit: 'cash left', fmt: money, medals: [6660, 26640, 46620] },
+  { id: 'zero5k', ic: '📈', t: 'Zero to $5k MRR', brief: 'An online store with $30k. Reach $5,000 of monthly revenue as fast as you can.', seed: 3303, preset: 'student', days: 150,
+    f: { industry: 'ecommerce', aud: 'b2c', price: 300, q_scale: 'national', q_pain: 'annoying', q_alt: 'one', q_sure: 'asked', ch: ['ads', 'market'] },
+    setup: () => { S.cash = 199800; }, endOnGoal: true,
+    goal: 'Reach $5,000 MRR', ok: () => mrr() >= 33300, score: () => 151 - S.day, unit: 'days to spare', fmt: v => String(v), medals: [20, 50, 80] },
+  { id: 'runway', ic: '🔥', t: '30 days of runway', brief: 'A B2B agency with four people and cash for one month. Keep it alive for 90 days.', seed: 4404, preset: 'challenger', days: 90,
+    f: { industry: 'services', aud: 'b2b', price: 10656, q_scale: 'local', q_pain: 'costly', q_alt: 'many', q_sure: 'paying', ch: ['sales', 'partners'] },
+    setup: () => { ['sales', 'support', 'dev'].forEach(r => trialHire(r, 3)); S.customers = 1; S.cash = Math.round((payroll() + rentNow()) * .6); },
+    goal: 'Still in business on day 90', ok: () => S.day >= 90, score: () => Math.round(S.cash - (S.loan ? S.loan.bal : 0)), unit: 'cash on day 90', fmt: money, medals: [1, 199800, 532800] },
+  { id: 'seedready', ic: '🦄', t: 'Seed-ready (hard)', brief: 'Build something investable: $6k MRR and a stress test with 65%+ survival over 12 months.', seed: 5505, preset: 'challenger', days: 240,
+    f: { industry: 'saas', aud: 'b2c', price: 60, q_scale: 'mass', q_pain: 'costly', q_alt: 'one', q_sure: 'asked', q_spread: 'network', ch: ['ads', 'community', 'market'] },
+    setup: () => { S.cash = 399600; }, endOnGoal: true,
+    goal: '$6k MRR and a 12-month stress test with 65%+ survival', ok: () => mrr() >= 39960 && S.idea.stress && S.idea.stress.months >= 12 && S.idea.stress.survival >= .65, score: () => Math.round(valuation()), unit: 'valuation', fmt: money, medals: [1665000, 3330000, 5994000] },
+];
+const MEDAL = { gold: '🥇', silver: '🥈', bronze: '🥉', done: '✅', fail: '❌' };
+function trialHire(role, skill) { if (freeDesk() < 0) { layoutFor(S, [{ k: 'desk' }]); layoutChanged(); } const c = genCandidate(); c.role = role; c.skill = skill; S.candidates = [c]; hire(c.id); refreshCandidates(); }
+function startTrial(id) {
+  const C = TRIALS.find(t => t.id === id);
+  const f = { ...C.f, name: `${C.ic} ${C.t}`, pitch: C.brief, profile: ui.profile === 'player' ? 'learner' : (ui.profile || 'learner'), seed: C.seed, noTut: true };
+  newProject(f, { ...PRESETS[C.preset].cfg, arcade: false, progressive: false }, C.preset);   // no prize money: the result must come from your decisions
+  S.trial = { id, days: C.days, done: false }; S.acts = [];
+  C.setup(); S.idea.metrics.minCash = S.cash; document.body.classList.remove('real'); renderGoals(); save();
+  modal(`${C.ic} Challenge: ${C.t}`, `<p>${C.brief}</p><p><b>Goal:</b> ${C.goal}.</p><p class="note">Everyone plays the same company with the same hidden truth, so results are comparable. Medals: 🥉 ${C.fmt(C.medals[0])} · 🥈 ${C.fmt(C.medals[1])} · 🥇 ${C.fmt(C.medals[2])} (${C.unit}). Time limit: day ${C.days}.</p>`, [{ t: 'Start' }]);
+}
+function act(t, v) { if (S && S.trial && !S.trial.done) (S.acts ||= []).push([S.day, t, v]); }
+function checkTrial() {
+  const tr = S && S.trial; if (!tr || tr.done) return;
+  const C = TRIALS.find(t => t.id === tr.id), ok = C.ok();
+  if (ok && (C.endOnGoal || S.day >= C.days)) finishTrial(true);
+  else if (S.day >= C.days) finishTrial(false);
+}
+function trialCode(C, res) {   // a compact result code with the decisions, ready for server-side replay later
+  const raw = JSON.stringify({ c: C.id, s: C.seed, v: 1, r: res.score, d: S.day, a: (S.acts || []).slice(0, 300) });
+  let hsh = 0; for (const ch of raw) hsh = (hsh * 31 + ch.charCodeAt(0)) | 0;
+  return `SIB-${C.id.toUpperCase()}-${res.score}-${(hsh >>> 0).toString(36).toUpperCase()}`;
+}
+function finishTrial(ok, quiet) {
+  const tr = S.trial; tr.done = true;
+  const C = TRIALS.find(t => t.id === tr.id), score = ok ? C.score() : 0;
+  const medal = !ok ? 'fail' : score >= C.medals[2] ? 'gold' : score >= C.medals[1] ? 'silver' : score >= C.medals[0] ? 'bronze' : 'done';
+  const res = { score, medal, day: S.day, at: Date.now() }; res.code = trialCode(C, res);
+  const all = store.get(TRIAL_KEY) || {}, prev = all[C.id] || { tries: 0 };
+  const rank = m => ['fail', 'done', 'bronze', 'silver', 'gold'].indexOf(m);
+  all[C.id] = { tries: prev.tries + 1, best: prev.best && (rank(prev.best.medal) > rank(medal) || (prev.best.medal === medal && prev.best.score >= score)) ? prev.best : res };
+  store.set(TRIAL_KEY, all); save();
+  if (quiet) return;
+  if (ok) celebrate(`${MEDAL[medal]} ${C.t}`, `${C.fmt(score)} ${C.unit}`); else sfx('bad');
+  modal(`${MEDAL[medal]} ${ok ? 'Challenge complete' : 'Challenge failed'}`, `<p><b>${C.t}</b>: ${ok ? `${C.fmt(score)} ${C.unit} on day ${S.day}.` : `the goal wasn't reached (${C.goal.toLowerCase()}).`}</p>
+    <p class="note">Result code: <b>${res.code}</b>. It includes your decisions so the result can be verified when online rankings launch.</p>`, [
+    { t: '📋 Copy result code', f() { copyText(res.code, 'Result code'); } }, { t: 'Keep playing', sec: true }, { t: 'Back to challenges', sec: true, f() { homeTab = 'trials'; showHome(); } }]);
+}
+function trialsHTML() {
+  const all = store.get(TRIAL_KEY) || {};
+  return `<div class="pcard"><div><b>🎯 Challenges</b><p class="note" style="margin:2px 0 0">Standard cases: everyone gets the same company and the same hidden truth, so your result means something. Each finished challenge gives you a result code.</p></div></div>`
+    + TRIALS.map(C => { const r = all[C.id]; return `<div class="proj"><div class="grow"><b>${C.ic} ${C.t}</b> ${r ? MEDAL[r.best.medal] : ''}<small>${C.brief}<br>Goal: ${C.goal} · ${PRESET_LABEL[C.preset]} · ${C.days} days${r ? ` · best: ${r.best.medal === 'fail' ? 'not completed' : C.fmt(r.best.score)} (${r.tries} tr${r.tries > 1 ? 'ies' : 'y'})` : ''}</small></div><button class="btn" data-x="trial" data-id="${C.id}">Play</button></div>`; }).join('');
+}
+
+// ---------------------------------------------------------------------
 // 🪪 PROFILE: skills measured from how you play, a founder CV, and what to do with it
 // ---------------------------------------------------------------------
 const SKILLS = [['validation', '🔬', 'Validation'], ['finance', '💰', 'Cash discipline'], ['growth', '📈', 'Growth'], ['pricing', '💲', 'Pricing'], ['team', '👥', 'Team'], ['scouting', '🕵️', 'Scouting'], ['execution', '🎯', 'Execution']];
@@ -886,7 +953,9 @@ function computeSkills() {
   }
   const sc = scoutStats(); if (sc.n) out.scouting = sc.score / 100;
   // [已删: 读取 TRIAL_KEY/TRIALS 计算 execution 分] TRIALS 已停用，execution 恒为空。
-  const tr = {};
+  // 挑战赛成绩 → execution 维度（恢复 TRIALS 后回接）。
+  const tr = store.get(TRIAL_KEY) || {}, pts = { gold: 3, silver: 2, bronze: 1, done: .5, fail: 0 };
+  if (Object.keys(tr).length) out.execution = Object.values(tr).reduce((sum, r) => sum + (pts[r.best?.medal] || 0), 0) / (TRIALS.length * 3);
   Object.keys(out).forEach(k => out[k] = Math.round(clamp(out[k], 0, 1) * 100));
   return { skills: out, projects: ps.length, scout: sc, trials: tr };
 }
@@ -963,6 +1032,7 @@ homebox.addEventListener('click', e => {
   switch (x.dataset.x) {
     case 'deals': x.textContent = '⏳ Finding startups…'; x.disabled = true; setTimeout(newDealFlow, 30); break;
     case 'reveal': x.textContent = '⏳ Simulating a year…'; x.disabled = true; setTimeout(revealDeals, 30); break;
+    case 'trial': startTrial(x.dataset.id); break;
     case 'cv': copyText(cvMarkdown(), 'Founder CV'); break;
     case 'cvprint': printMarkdown(cvMarkdown()); break;
   }
