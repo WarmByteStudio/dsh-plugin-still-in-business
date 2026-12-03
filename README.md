@@ -6,9 +6,11 @@
 
 **EN**: DSH plugin for **Still in Business (活过第一年)**, a business simulation game. Play standalone out of the box — the front end and local engine ship with the plugin, saves live in the browser. Optionally connect a game server for server-authoritative play; the plugin then proxies actions, state and adviser artifacts, and never owns the economy.
 
-> 品牌说明：本游戏基于 [tobeficv/founders-way](https://github.com/tobeficv/founders-way)（AGPL-3.0）的衍生分支，按上游 [TRADEMARKS.md](https://github.com/tobeficv/founders-way/blob/main/TRADEMARKS.md) 的政策（"Forks must use a different name"）更名为 **Still in Business / 活过第一年**。详见下文「许可与商标」。
+> 品牌与术语：本游戏基于 [tobeficv/founders-way](https://github.com/tobeficv/founders-way)（AGPL-3.0）的衍生分支，按上游 [TRADEMARKS.md](https://github.com/tobeficv/founders-way/blob/main/TRADEMARKS.md) 的政策（"Forks must use a different name"）更名为 **Still in Business / 活过第一年**，简称 **SIB**（环境变量前缀 `SIB_*` 即由此而来）。详见下文「许可与商标」。
 >
 > 🗺️ **路线图**：一个确定性模拟内核，多种表面——DSH 插件 → Web/PWA → 微信小游戏 → 桌面端；内容包、模块 API、确定性回放与竞技排行。见 [ROADMAP.md](./ROADMAP.md)。
+>
+> 📦 **发行形态**：本仓库是 SIB 插件的上游主干。单机形态开箱即用；服务端形态由各部署方自行接入（环境变量见下）。上游主干上验证过的改进，会被各部署形态持续继承。
 
 | | |
 | :--- | :--- |
