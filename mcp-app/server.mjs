@@ -16,6 +16,7 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {loadDeployment} from '../lib/deployment.mjs';
 import {resolveFrontConfig} from '../lib/front-config.mjs';
+import {resolveUiConfig} from '../lib/ui-config.mjs';
 import {buildUiHtml} from '../lib/ui-bundle.mjs';
 import {describeSave, openStore} from './store.mjs';
 
@@ -128,9 +129,11 @@ export async function createMcpApp({
   if (deployment.error) log(deployment.error + ': deployment file ignored, falling back to the environment.');
   const frontConfig = resolveFrontConfig(deployment.env);
   if (frontConfig.error) log(frontConfig.error + ': feature configuration ignored, everything stays on.');
+  const uiConfig = resolveUiConfig(deployment.env);
+  for (const warning of uiConfig.warnings) log(warning + ': that copy override is ignored.');
   const hostScript = await readFile(path.join(root, 'mcp-app', 'fw-host.js'), 'utf8');
   const bundle = await buildUiHtml({
-    frontDir: path.join(root, 'browser'), config: frontConfig.config, hostScript, version,
+    frontDir: path.join(root, 'browser'), config: frontConfig.config, ui: uiConfig.config, hostScript, version,
   });
   const store = await openStore({filePath: path.join(data, 'saves', 'local-storage.json'), now, log});
 

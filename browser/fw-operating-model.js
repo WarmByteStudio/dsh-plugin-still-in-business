@@ -89,7 +89,17 @@ const FW_MODEL = (() => {
     return has(WINDOW_CAPABILITY[windowKey]);
   }
 
+  // 部署方文案覆盖（window.__FW_UI__ 由 fw-features.js 引导资产前置注入）。
+  // 优先级：部署覆盖 → 场景包 labels → 页面原有文案。每次调用现读，允许运行期替换。
+  function uiCopy() {
+    if (typeof window === 'undefined') return {};
+    const ui = window.__FW_UI__;
+    return ui && typeof ui.copy === 'object' && ui.copy ? ui.copy : {};
+  }
+
   function label(key, fallback = '') {
+    const override = uiCopy()[key];
+    if (typeof override === 'string' && override !== '') return override;
     const value = active.labels[key];
     return value === undefined ? fallback : value;
   }
@@ -153,9 +163,14 @@ const FW_MODEL = (() => {
       if (next && element.textContent !== next) element.textContent = next;
     });
     if (scope === document) {
+      const copy = uiCopy();
       const tagline = document.querySelector('#title .ttag');
-      if (tagline && active.tagline) tagline.textContent = active.tagline;
-      document.title = active.title + " · Still in Business";
+      const nextTagline = typeof copy['title.tag'] === 'string' && copy['title.tag'] !== '' ? copy['title.tag'] : active.tagline;
+      if (tagline && nextTagline && tagline.textContent !== nextTagline) tagline.textContent = nextTagline;
+      const nextTitle = typeof copy['document.title'] === 'string' && copy['document.title'] !== ''
+        ? copy['document.title']
+        : active.title + " · Still in Business";
+      if (document.title !== nextTitle) document.title = nextTitle;
     }
   }
 

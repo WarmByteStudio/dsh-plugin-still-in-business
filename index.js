@@ -5,14 +5,16 @@ import {fileURLToPath} from 'node:url';
 import {createRentalAdviser} from './adviser.js';
 import {loadDeployment} from './lib/deployment.mjs';
 import {FRONT_FEATURE_KEYS, FRONT_MODULE_KEYS, resolveFrontConfig} from './lib/front-config.mjs';
+import {COPY_KEYS, MAX_COPY_LENGTH, resolveUiConfig} from './lib/ui-config.mjs';
 
 
 // 《活过第一年（Still in Business）》DSH 插件宿主侧：默认纯单机（随包前端 + 本地引擎 + 浏览器存档，
 // 零配置零依赖）；部署方配置 SIB_* 后，同一份代码升级为远程运行时模式——动作代理到运行时账本、
 // 幕僚工作区、组织确认网关，经济与身份在运行时侧裁决。两种形态共用同一份前端。
 //
-// 部署裁剪配置的解析与 MCP 应用（mcp-app/）共用同一份实现，这里原样再导出。
-export {FRONT_FEATURE_KEYS, FRONT_MODULE_KEYS, resolveFrontConfig};
+// 部署裁剪配置与文案覆盖的解析都在 lib/：开关类 fail-open（配错别让部署起不来），
+// 文案类逐条丢弃（配错别整份静默清空）。两者共用同一份实现给 MCP 应用（mcp-app/），这里原样再导出。
+export {FRONT_FEATURE_KEYS, FRONT_MODULE_KEYS, resolveFrontConfig, COPY_KEYS, MAX_COPY_LENGTH, resolveUiConfig};
 
 export const name = 'still-in-business';
 export const inject = ['webServer', 'connection'];
@@ -186,6 +188,11 @@ export function apply(ctx) {
   if (frontConfig.error) {
     console.warn('[still-in-business] ' + frontConfig.error + ': feature configuration ignored, everything stays on.');
   }
+  // 文案覆盖：坏条目逐条丢弃（保留其余），与开关的 fail-open 相反——文案坏了不该静默清空全站定制。
+  const uiConfig = resolveUiConfig(env);
+  for (const warning of uiConfig.warnings) {
+    console.warn('[still-in-business] ' + warning + ': that copy override is ignored.');
+  }
   // Lazy on first request: a missing asset becomes a 503 on this route instead of an unhandled
   // rejection at plugin load.
   let featuresCache = null;
@@ -195,6 +202,7 @@ export function apply(ctx) {
     if (!bootstrap) return null;
     const body = Buffer.concat([
       Buffer.from('window.__FW_CONFIG__=' + JSON.stringify(frontConfig.config) + ';\n'),
+      Buffer.from('window.__FW_UI__=' + JSON.stringify(uiConfig.config) + ';\n'),
       bootstrap.body,
     ]);
     featuresCache = {
