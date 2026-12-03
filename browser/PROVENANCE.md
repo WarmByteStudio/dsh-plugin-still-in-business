@@ -21,6 +21,8 @@ tobeficv/founders-way          原版游戏（AGPL-3.0，© Felipe Callejas）
 - `fw-features.js`（**本插件新增**）：部署特性开关的引导脚本；插件在分发时于该文件
   前拼接 `window.__FW_CONFIG__` 配置行（由 `STILL_IN_BUSINESS_CONFIG` /
   `STILL_IN_BUSINESS_CONFIG_FILE` 生成）。不配置即全量开放。
+- `fw-title-slots.js`（**本插件新增**）：标题页槽位注册表——内建条目与后续恢复模块、
+  社区模块走同一注册/渲染/派发协议（`add/visible/render/dispatch`）。
 - 消费点：`fw-operating-model.js`（`canOpen`/`syncSurfaces` 模块显隐）、
   `fw-content-mentor.js`（标题页入口按钮）、`fw-sim-world.js`（目标面板）按
   `FW_FEATURES` 开关收起对应入口；开关关闭时仅隐藏入口，不改经济逻辑。
