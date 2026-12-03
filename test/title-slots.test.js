@@ -14,9 +14,9 @@ const state = (over = {}) => ({ esc: x => x, money: c => '¥' + c, g: null, n: 0
 test('内建条目：顺序、continue/load 的动态可见性', () => {
   const S = sandbox();
   const empty = S.visible({}, state());
-  assert.deepEqual(empty.map(e => e.id), ['quick', 'new', 'scout', 'profile', 'settings', 'howto']);
+  assert.deepEqual(empty.map(e => e.id), ['quick', 'daily', 'new', 'scout', 'profile', 'settings', 'howto']);
   const withSave = S.visible({}, state({ g: { name: '青禾', day: 28, cash: 47000 }, n: 2 }));
-  assert.deepEqual(withSave.map(e => e.id), ['continue', 'quick', 'new', 'scout', 'load', 'profile', 'settings', 'howto']);
+  assert.deepEqual(withSave.map(e => e.id), ['continue', 'quick', 'daily', 'new', 'scout', 'load', 'profile', 'settings', 'howto']);
 });
 
 test('特性开关：ideaLab/scout/mentor 关闭后对应条目消失，其余保留', () => {

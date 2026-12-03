@@ -789,7 +789,78 @@ async function shareCard(q) {
   copyText(quickText(q), 'Text'); toast('🖼️ Card saved. The text is copied too: paste it with the image', 'good');
 }
 
-// [已删: FW 每日三选一猜生死 Daily 模式（DAILY_KEY / makeDaily / dailyRec / dailyCard / dailyPanel / dailyText / seeded）]
+// 📅 DAILY（已恢复）：每日三选一猜生死——纯客户端模拟（withState 在案例状态上预演 360 天），
+// 与玩家存档/服务端账本无关，server 模式亦可玩。入口=标题槽位注册表 daily 条目（feature: daily）。
+// ---------------------------------------------------------------------
+// 📅 DAILY: three startups, the same for everyone today. Will each one be alive in 12 months?
+// ---------------------------------------------------------------------
+const DAILY_KEY = STORE + '-daily', DAILY0 = Date.UTC(2026, 10, 5);
+const dailyNo = () => Math.floor((Date.now() - DAILY0) / 864e5) + 1;   // UTC days, so everyone gets the same three
+function seeded(seed, fn) { const keep = Math.random; Math.random = mulberry(seed); try { return fn(); } finally { Math.random = keep; } }
+let dailyCache = null;
+function makeDaily(n) {
+  if (dailyCache && dailyCache.n === n) return dailyCache.cases;
+  const cases = seeded((n * 7919) ^ 0x2545f491, () => {
+    const pool = [];
+    for (let i = 0; i < 10 && pool.length < 6; i++) {
+      const c = makeCase(); if (!c || pool.some(o => o.st.name === c.st.name)) continue;
+      const st = JSON.parse(JSON.stringify(c.st)); c.closes = Math.random() < c.pClose;
+      Object.assign(c, withState(st, () => {
+        if (c.closes) S.cash += c.raise;
+        const eff = teamEffs(S);
+        for (let d = 0; d < 360; d++) { projectDay(eff, 14); if (S.cash < 0 && ++S.debtDays > 3) return { alive: false, mrr12: 0 }; }
+        return { alive: true, mrr12: mrr() };
+      }));
+      pool.push(c);
+      if (pool.length >= 3 && pool.slice(0, 3).some(x => x.alive) && pool.slice(0, 3).some(x => !x.alive)) break;
+    }
+    const three = pool.slice(0, 3);   // prefer a mix of survivors and failures
+    if (three.every(x => x.alive === three[0].alive)) { const o = pool.slice(3).find(x => x.alive !== three[0].alive); if (o) three[2] = o; }
+    return three;
+  });
+  dailyCache = { n, cases }; return cases;
+}
+function dailyRec() { const r = store.get(DAILY_KEY) || { streak: 0, best: 0, played: 0 }; if (r.n !== dailyNo()) { r.n = dailyNo(); r.picks = []; r.done = false; } return r; }
+function dailyCard(c, i, pick, done) {
+  const st = c.st, id = st.idea, tested = AKEYS.filter(k => id.src[k] === 'test');
+  const runway = c.burn < 0 ? Math.floor(st.cash / -c.burn) + ' days' : 'profitable';
+  let h = `<div class="deal"><div class="dh"><b>${esc(st.name)}</b><span class="diff d-student">${INDUSTRIES[st.industry].n.split(' (')[0]} · ${id.aud.toUpperCase()}</span></div>
+    <p class="dp">"${esc(st.pitch)}"</p>
+    <div class="grid3"><div>MRR<b>${money(c.mrr0)}</b></div><div>Customers<b>${st.customers}</b></div><div>Runway<b>${runway}</b></div></div>
+    <p class="note" style="margin:4px 0">Team: ${st.staff.map(e => `${ROLES[e.role].e}${e.founder ? '⭐' : ''}${'★'.repeat(e.skill)}`).join(' ')} · Raising <b>${money(c.raise)}</b></p>
+    <div class="ev">${tested.length ? tested.slice(0, 3).map(k => `<span class="src test">${ASSUME[k].ic} ${ASSUME[k].n}: ${ASSUME[k].f(id.known[k][0])}–${ASSUME[k].f(id.known[k][1])}</span>`).join(' ') : '<span class="note">No validation evidence yet.</span>'}</div>`;
+  if (done) h += `<div class="res ${c.alive ? 'ok' : 'bad'}"><b>${c.alive ? '✔ Alive after 12 months' : '✖ Shut down'}</b>${c.alive ? ` · MRR ${money(c.mrr12)}` : ''} · ${pick === c.alive ? '✅ you got it' : '❌ you missed'}</div>`;
+  else h += `<div class="lk-opts"><button class="chip${pick === true ? ' on' : ''}" data-dp="${i}" data-v="1">✔ Survives</button><button class="chip${pick === false ? ' on' : ''}" data-dp="${i}" data-v="0">✖ Dies</button></div>`;
+  return h + '</div>';
+}
+function dailyPanel() {
+  titlePanel('📅 Daily', '<p class="note">⏳ Loading today\'s startups…</p>'); tsetb.classList.add('wide');
+  setTimeout(() => {
+    const n = dailyNo(), cases = makeDaily(n), r = dailyRec(), done = r.done;
+    const right = done ? cases.filter((c, i) => r.picks[i] === c.alive).length : 0;
+    titlePanel(`📅 Daily #${n}: live or die?`, `<p class="note" style="margin-top:0">Three startups, the same for everyone today. Read the numbers and decide: will each one still be alive in 12 months?</p>
+      ${done ? `<div class="qbig"><b>${right}/3</b><span>${right === 3 ? 'Perfect read!' : right === 2 ? 'Good instincts.' : 'Startups are hard to read.'} Streak: ${r.streak} day${r.streak === 1 ? '' : 's'}</span></div>` : ''}
+      <div class="deals">${cases.map((c, i) => dailyCard(c, i, r.picks[i], done)).join('')}</div>
+      ${done ? `<div class="mbtns qacts"><button class="btn go" id="dShare">📋 Share result</button><button class="btn sec" id="dScout">🕵️ More in Scout mode</button></div><p class="note" style="text-align:center">New startups every day at 00:00 UTC.</p>` : ''}`);
+    tsetb.classList.add('wide');
+    tsetb.querySelectorAll('[data-dp]').forEach(b => b.onclick = () => {
+      const rr = dailyRec(); rr.picks[+b.dataset.dp] = b.dataset.v === '1';
+      if ([0, 1, 2].every(i => rr.picks[i] != null)) {
+        rr.done = true; rr.played++; rr.right = cases.filter((c, i) => rr.picks[i] === c.alive).length;
+        rr.streak = rr.lastDay === n - 1 ? rr.streak + 1 : 1; rr.lastDay = n; rr.best = Math.max(rr.best, rr.streak);
+        sfx(rr.right >= 2 ? 'fanfare' : 'bad'); track('daily-done', `Daily: ${rr.right}/3`);
+      }
+      store.set(DAILY_KEY, rr); dailyPanel();
+    });
+    document.getElementById('dShare')?.addEventListener('click', () => { copyText(dailyText(n, cases, r), 'Result'); track('daily-share', 'Daily: share'); });
+    document.getElementById('dScout')?.addEventListener('click', () => { tset.hidden = true; hideTitle(); homeTab = 'scout'; showHome(); });
+  }, 30);
+}
+function dailyText(n, cases, r) {
+  const right = cases.filter((c, i) => r.picks[i] === c.alive).length;
+  return `${tr("Still in Business Daily")} #${n} 🕵️ ${right}/3\n${cases.map((c, i) => r.picks[i] === c.alive ? '🟩' : '🟥').join('')}${r.streak > 1 ? ` 🔥${r.streak}` : ''}\n${tr('Can you tell which startups survive?')} `;
+}
+
 // 独立于模拟经营主线之外的每日小游戏已停用。
 
 // ---------- anonymous play counts: GoatCounter, no cookies or personal data; off for local files and Do Not Track ----------

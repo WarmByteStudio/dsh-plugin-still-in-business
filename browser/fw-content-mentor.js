@@ -302,7 +302,7 @@ function titlePanel(title, html) {
   tsetb.classList.remove('wide'); tsetb.innerHTML = `<h2>${title}</h2>${html}<div class="mbtns"><button class="btn" data-tclose>Close</button></div>`;
   tset.hidden = false;
 }
-const TITLE_FEATURE = { quick: 'ideaLab', scout: 'scout', howto: 'mentor' };
+const TITLE_FEATURE = { quick: 'ideaLab', daily: 'daily', scout: 'scout', howto: 'mentor' };
 function openSettings() {
       // 用户侧模块开关：部署配置定边界（disabled 硬关 / locked 常开），其余由玩家自选，
       // 偏好存浏览器。锁定的入口显示 🔒 且不可切换。
@@ -313,7 +313,7 @@ function openSettings() {
           const off = kind === 'f' ? FW_FEATURES.off(key) : FW_FEATURES.moduleOff(key);
           return `<label class="tsrow chk"><span>${label}${locked ? ' 🔒' : ''}</span><input type="checkbox" data-fwmod="${kind}:${key}" ${off ? '' : 'checked'} ${locked ? 'disabled' : ''} style="width:auto"></label>`;
         };
-        const feats = [['🪪 Profile (founder CV)', 'profile'], ['⚡ Idea lab (Test my idea)', 'ideaLab'], ['🕵️ Scout mode', 'scout'], ['🎯 Goals panel', 'goals'], ['❓ How to play', 'mentor']];
+        const feats = [['🪪 Profile (founder CV)', 'profile'], ['⚡ Idea lab (Test my idea)', 'ideaLab'], ['📅 Daily', 'daily'], ['🕵️ Scout mode', 'scout'], ['🎯 Goals panel', 'goals'], ['❓ How to play', 'mentor']];
         const mods = [['🛠️ Product', 'product'], ['🔬 Validate', 'validate'], ['📣 Market', 'market'], ['💰 Finance', 'finance'], ['👥 Team', 'team'], ['🧑‍💼 Hiring', 'hire'], ['🏢 Office', 'office'], ['🔨 Build', 'build'], ['📄 Memo', 'pitch'], ['📜 Log', 'log']];
         modRows = '<div class="tsrow"><span>🧩 Modules</span></div>'
           + feats.map(([l, k]) => row(l, 'f', k)).join('')
@@ -369,6 +369,7 @@ tbtns.addEventListener('click', e => {
     // [已删: ranking / trials / profile / daily 标题页分支] 停用。
     case 'settings': openSettings(); break;
     case 'howto': openGuide(); break;
+    case 'daily': dailyPanel(); break;
     case 'quick': quickPanel(); break;
     // [已删: case 'daily' 入口] 停用 Daily。
   }

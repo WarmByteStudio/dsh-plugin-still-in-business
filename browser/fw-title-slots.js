@@ -54,6 +54,7 @@
     sub: st => `${st.esc(st.g.name)} · day ${st.g.day} · ${st.money(st.g.cash)}` });
   S.add({ id: 'quick', icon: '⚡', label: 'Test my idea', sub: 'Is it profitable in 100 futures?', section: 'main', order: 20,
     feature: 'ideaLab', main: st => !st.g });
+  S.add({ id: 'daily', icon: '📅', label: 'Daily', sub: 'Guess: alive in 12 months?', section: 'main', order: 25, feature: 'daily' });
   S.add({ id: 'new', icon: '➕', label: 'New game', section: 'main', order: 30,
     sub: st => st.g ? '' : 'Start your first company' });
   S.add({ id: 'scout', icon: '🕵️', label: 'Scout mode', sub: 'Judge startups like an investor', section: 'main', order: 40, feature: 'scout' });
