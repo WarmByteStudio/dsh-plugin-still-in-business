@@ -141,6 +141,19 @@ STILL_IN_BUSINESS_CONFIG_FILE=/path/to/config.json
 `UI_UNKNOWN_KEY:` / `UI_BAD_VALUE:` 告警；整份 JSON 损坏时退回默认文案。
 文案一律按纯文本写入（`textContent`），不解析 HTML——想换行请用 `title.line1` / `title.line2` 两个键。
 
+### 隐藏统计条单元（可选）
+
+```json
+{"ui": {"hide": ["cash", "mrr"]}}
+```
+
+| id | 位置 |
+| :--- | :--- |
+| `cash` `mrr` `cust` `val` `q` `day` `clock` | 顶部统计条：现金 / 月收入 / 客户 / 估值 / 目标 / 天数 / 时钟 |
+
+只开放顶部统计条——**dock 的显隐仍由 `disabledModules` 决定**，两套机制各管一处，不重复。
+隐藏用 `hidden` 收起、不删节点，所以其余刷新逻辑不受影响；未知 id 丢弃并留 `UI_UNKNOWN_HIDE:` 告警。
+
 ### 多语言（自动识别 + 社区语言包）
 
 内置语言：**English**（源语言）、**中文**、**Español**、**Português**、**Français**、**Deutsch**。

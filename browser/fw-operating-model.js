@@ -97,6 +97,13 @@ const FW_MODEL = (() => {
     return ui && typeof ui.copy === 'object' && ui.copy ? ui.copy : {};
   }
 
+  // 部署方隐藏的统计单元（ui.hide）。只认服务端校验过的白名单 id，这里不再做二次判断。
+  function uiHide() {
+    if (typeof window === 'undefined') return [];
+    const ui = window.__FW_UI__;
+    return ui && Array.isArray(ui.hide) ? ui.hide : [];
+  }
+
   function label(key, fallback = '') {
     const override = uiCopy()[key];
     if (typeof override === 'string' && override !== '') return override;
@@ -186,6 +193,13 @@ const FW_MODEL = (() => {
     if (typeof wins !== 'undefined' && wins) {
       Object.keys(wins).forEach(key => {
         if (!canOpen(key) && typeof closeWin === 'function') closeWin(key);
+      });
+    }
+    // 隐藏用 hidden 收起、不删节点：refresh() 仍按选择器更新它们，也不会因为少一个节点而抛错。
+    const hidden = uiHide();
+    if (hidden.length) {
+      document.querySelectorAll('[data-v]').forEach(element => {
+        if (hidden.indexOf(element.dataset.v) !== -1) element.hidden = true;
       });
     }
   }

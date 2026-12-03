@@ -405,7 +405,9 @@ function refresh() {
   document.querySelectorAll('[data-bar]').forEach(el => el.style.width = clamp(B[el.dataset.bar] || 0, 0, 100) + '%');
   document.querySelectorAll('[data-cost]').forEach(el => { if (!el.dataset.lock) el.disabled = hud.cash < +el.dataset.cost; });
   document.querySelectorAll('[data-v=lnet]').forEach(el => el.style.color = hud.lastNet >= 0 ? 'var(--good)' : 'var(--bad)');
-  document.querySelector('#tb [data-v=cash]').style.color = hud.cash < 0 ? 'var(--bad)' : '';
+  // HUD 单元可被部署方隐藏（ui.hide），这里必须有存在性守卫——否则隐藏一项就把整个刷新打断。
+  const cashCell = document.querySelector('#tb [data-v=cash]');
+  if (cashCell) cashCell.style.color = hud.cash < 0 ? 'var(--bad)' : '';
   flowTick(hud);
   document.querySelectorAll('[data-req]').forEach(el => { const k = el.dataset.req, n = +el.dataset.n; el.classList.toggle('ok', hud.checkReq(k, n)); });
   document.querySelectorAll('[data-move]').forEach(el => el.disabled = !hud.nextMoveOk);
@@ -449,11 +451,12 @@ function copyPitch() {
 
 // ---------- top bar: speed, dropdown menus, info views ----------
 function togglePause() { paused = !paused; syncPause(); }
-function syncPause() { const b = document.getElementById('pause'); b.textContent = paused ? '▶︎' : '⏸'; b.classList.toggle('on', paused); b.title = paused ? 'Resume (Space)' : 'Pause (Space)';
+function syncPause() { const b = document.getElementById('pause'); if (!b) return; b.textContent = paused ? '▶︎' : '⏸'; b.classList.toggle('on', paused); b.title = paused ? 'Resume (Space)' : 'Pause (Space)';
   document.querySelectorAll('[data-s]').forEach(x => x.classList.toggle('on', !paused && +x.dataset.s === speed));
   document.body.classList.toggle('paused', paused);
 }
-document.getElementById('pause').onclick = togglePause;
+const pauseButton = document.getElementById('pause');
+if (pauseButton) pauseButton.onclick = togglePause;
 document.getElementById('skipw').onclick = () => {
   if (!S || build.on || S.over || !document.getElementById('modal').hidden) return;
   const end = S.day + 7; let n = 0;
@@ -469,10 +472,13 @@ document.querySelectorAll('.dd').forEach(dd => dd.querySelector('.ddb').addEvent
 addEventListener('pointerdown', e => { if (!e.target.closest('.dd')) closeMenus(); });
 function syncMenus() {
   document.querySelectorAll('[data-view]').forEach(b => b.classList.toggle('on', b.dataset.view === ui.view));
-  document.querySelector('[data-m=names]').classList.toggle('on', ui.names);
-  document.querySelector('[data-m=walls]').classList.toggle('on', !!ui.wallsDown);
-  document.querySelector('[data-m=multiwin]').classList.toggle('on', !!ui.multiWin);
+  // 菜单项与图例都可能被部署方隐藏或不在这一屏：每一项都单独守卫，不能假设它一定在。
+  for (const [key, on] of [['names', ui.names], ['walls', !!ui.wallsDown], ['multiwin', !!ui.multiWin]]) {
+    const button = document.querySelector(`[data-m=${key}]`);
+    if (button) button.classList.toggle('on', on);
+  }
   const lg = document.getElementById('legend');
+  if (!lg) return;
   lg.hidden = ui.view === 'normal';
   if (ui.view === 'role') lg.innerHTML = Object.keys(ROLES).map(r => `<span><i style="background:${ROLES[r].c}"></i>${S ? roleName(r) : r}</span>`).join('');
   else if (ui.view !== 'normal') lg.innerHTML = `<b>${ui.view === 'energy' ? '⚡ Energy' : '😊 Morale'}</b><span><i style="background:#3fbf8a"></i>High</span><span><i style="background:#f2c94c"></i>OK</span><span><i style="background:#e0573f"></i>Low</span>`;
