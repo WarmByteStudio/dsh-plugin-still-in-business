@@ -1,5 +1,5 @@
 // 部署方文案覆盖（ui 段）：解析、失败分级、以及"钩子与白名单不漂移"的一致性守卫。
-// 业务后果导向命名：坏配置不该让课堂文案整份消失，也不该把开关一起带走。
+// 业务后果导向命名：坏配置不该让界面文案整份消失，也不该把开关一起带走。
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
 import { readFileSync } from 'node:fs';
@@ -100,7 +100,7 @@ test('引导资产把文案覆盖放在开关行之后：既有读取顺序不�
   const base = `http://127.0.0.1:${server.address().port}`;
 
   const prior = process.env.STILL_IN_BUSINESS_UI;
-  process.env.STILL_IN_BUSINESS_UI = '{"copy":{"title.tag":"课堂部署版"}}';
+  process.env.STILL_IN_BUSINESS_UI = '{"copy":{"title.tag":"部署版"}}';
   try {
     apply({
       connection: { requestRejection() {} },
@@ -115,7 +115,7 @@ test('引导资产把文案覆盖放在开关行之后：既有读取顺序不�
   const text = await (await fetch(base + '/fw/fw-features.js')).text();
   const lines = text.split('\n');
   assert.match(lines[0], /^window\.__FW_CONFIG__=/, '开关行必须仍在第一行');
-  assert.equal(lines[1], 'window.__FW_UI__={"copy":{"title.tag":"课堂部署版"},"hide":[]};');
+  assert.equal(lines[1], 'window.__FW_UI__={"copy":{"title.tag":"部署版"},"hide":[]};');
 });
 
 test('内联包与 /fw 用同一条配置行：MCP 应用里的文字覆盖不会掉队', async () => {
@@ -124,9 +124,9 @@ test('内联包与 /fw 用同一条配置行：MCP 应用里的文字覆盖不�
   const { html } = await buildUiHtml({
     frontDir: fileURLToPath(new URL('browser', root)),
     config: {},
-    ui: { copy: { 'title.tag': '课堂版' } },
+    ui: { copy: { 'title.tag': '部署版' } },
   });
-  assert.ok(html.includes('window.__FW_UI__={"copy":{"title.tag":"课堂版"}};'), '内联包必须带上同一份文案覆盖');
+  assert.ok(html.includes('window.__FW_UI__={"copy":{"title.tag":"部署版"}};'), '内联包必须带上同一份文案覆盖');
   const configAt = html.indexOf('window.__FW_CONFIG__=');
   const uiAt = html.indexOf('window.__FW_UI__=');
   assert.ok(configAt !== -1 && uiAt > configAt, '文案行仍排在开关行之后');
