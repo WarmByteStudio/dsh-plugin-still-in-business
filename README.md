@@ -130,7 +130,7 @@ STILL_IN_BUSINESS_CONFIG_FILE=/path/to/config.json
 | :--- | :--- | :--- |
 | `disabledFeatures` | `profile` `ideaLab` `scout` `goals` `mentor` | 创始人资料 / 测试我的想法 / 侦察模式 / 目标面板 / 玩法说明 |
 | `disabledModules` | `product` `validate` `market` `finance` `team` `hire` `office` `build` `pitch` `log` | 对应经营模块的入口（dock 与统计条同步收起） |
-| `lockedFeatures` / `lockedModules` | 同上键位 | 锁定为**常开**：玩家无法在客户端关闭（课堂/竞技场景用） |
+| `lockedFeatures` / `lockedModules` | 同上键位 | 锁定为**常开**：玩家无法在客户端关闭（托管部署、竞技场景用） |
 
 非法配置（坏 JSON、未知键）一律 **fail-open 到全量**并打日志——裁剪是运营偏好，
 不该让部署起不来，也不能让拼写错误悄悄失效。开关以 `fw-features.js` 随请求生成

@@ -177,7 +177,7 @@ export function apply(ctx) {
   const confirmationAddress = process.env.SIB_RENTAL_CONFIRM_URL;
   const available = origin && /^[a-zA-Z0-9_-]{32,256}$/.test(token ?? '');
   const dshHome = process.env.DSH_HOME;
-  const adviserRoot = process.env.SIB_ADVISER_DATA_DIR || (dshHome && path.join(dshHome, 'bizsim', 'rental-adviser'));
+  const adviserRoot = process.env.SIB_ADVISER_DATA_DIR || (dshHome && path.join(dshHome, 'still-in-business', 'rental-adviser'));
   const instanceHeaders = {Authorization: 'Bearer ' + token, Accept: 'application/json'};
   async function customerData(endpoint, data) {
     const upstream = await fetch(origin + '/api/sim' + endpoint, {
@@ -319,7 +319,7 @@ export function apply(ctx) {
       }
       if (endpoint.local === 'adviser') {
         if (!adviser) return reply(response, 503, 'ADVISER_UNCONFIGURED', '当前实例尚未配置幕僚工作区。');
-        const input = new Request('https://dsh.bizsim.invalid' + request.url, {
+        const input = new Request('https://dsh.game.invalid' + request.url, {
           method: endpoint.method,
           headers: body ? {'Content-Type': 'application/json'} : {},
           body,
