@@ -58,7 +58,7 @@ function sampleIn([lo, hi], A, rng, biased) {
   const u = rng(), t = !biased ? u : A.good > 0 ? Math.pow(u, 1.35) : 1 - Math.pow(u, 1.35);   // reality leans against the founder
   return A.log ? lo * Math.pow(hi / lo, t) : lo + (hi - lo) * t;
 }
-// Doc's interview answers → prior ranges → a hidden truth for this project.
+// Mentor's interview answers → prior ranges → a hidden truth for this project.
 function buildIdea(f, cfg) {
   const aud = f.aud === 'b2b' ? 'b2b' : 'b2c', B = BENCH[f.industry + '-' + aud], seed = f.seed ?? ((Math.random() * 2 ** 31) | 0), rng = mulberry(seed);
   const a = k => f['q_' + k] || INTAKE.find(x => x.k === k).d, n = v => +v > 0 ? +v : 0;

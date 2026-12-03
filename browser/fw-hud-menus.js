@@ -3,7 +3,7 @@ const tbBottom = () => document.getElementById('tb').getBoundingClientRect().bot
 const phone = () => matchMedia('(max-width:600px)').matches;
 // windows size themselves under the top bar, whose height changes with its contents
 new ResizeObserver(() => document.documentElement.style.setProperty('--tbh', tbBottom() + 'px')).observe(document.getElementById('tb'));
-new ResizeObserver(e => { const h = e[0].contentRect.height; if (h) document.documentElement.style.setProperty('--mh', Math.ceil(h + 24) + 'px'); }).observe(document.getElementById('mentor'));   // phone sheets sit above Doc
+new ResizeObserver(e => { const h = e[0].contentRect.height; if (h) document.documentElement.style.setProperty('--mh', Math.ceil(h + 24) + 'px'); }).observe(document.getElementById('mentor'));   // phone sheets sit above Mentor
 { const d = document.getElementById('dock'), f = () => d.classList.toggle('end', d.scrollLeft + d.clientWidth >= d.scrollWidth - 4);
   d.addEventListener('scroll', f, { passive: true }); addEventListener('resize', f); new ResizeObserver(f).observe(d); }
 Object.entries(ui.fold).forEach(([k, v]) => document.getElementById(k)?.classList.toggle('fold', v));
@@ -33,7 +33,7 @@ function openWin(k, toggle) {
   const opening = typeof FWUI !== 'undefined' ? FWUI.win(k) : null;
   const title = opening ? opening.title : (typeof FW_MODEL !== 'undefined' ? FW_MODEL.label('win.' + k, def.t) : def.t);
   el.className = 'win'; el.dataset.win = k; el.style.setProperty('--w', def.w + 'px');
-  el.innerHTML = `<header class="wh"><span class="wi">${def.ic}</span><h2 class="wt">${title}</h2>${mentorOn() && HELP[k] ? '<button class="wbtn" data-whelp title="What is this? (Doc explains)">?</button>' : ''}<button class="wbtn" data-wmin title="Fold">▾</button><button class="wbtn" data-wclose title="Close">✕</button></header><div class="wb"></div>`;
+  el.innerHTML = `<header class="wh"><span class="wi">${def.ic}</span><h2 class="wt">${title}</h2>${mentorOn() && HELP[k] ? '<button class="wbtn" data-whelp title="What is this? (Mentor explains)">?</button>' : ''}<button class="wbtn" data-wmin title="Fold">▾</button><button class="wbtn" data-wclose title="Close">✕</button></header><div class="wb"></div>`;
   winLayer.appendChild(el); wins[k] = el;
   if (ui.min[k] && !restoring) ui.min[k] = false;   // opening a window shows it
   if (ui.min[k]) el.classList.add('min');
@@ -539,7 +539,7 @@ const SETTINGS = [
   ['quitting', 'Unhappy employees quit', '', 'check'],
   ['daySec', 'Day length (seconds at 1x)', '', 'select', [[25, '25 s'], [30, '30 s'], [45, '45 s'], [60, '60 s'], [90, '90 s']]],
   ['h', 'Help'],
-  ['mentor', 'Mentor (Doc)', 'Tutorial, tips when something goes wrong, and an explanation for every window.', 'check'],
+  ['mentor', 'Mentor (Mentor)', 'Tutorial, tips when something goes wrong, and an explanation for every window.', 'check'],
   ['progressive', 'Unlock features gradually', 'Start with the basics; windows and items open as your company grows.', 'check'],
   ['arcade', 'Arcade bonuses', 'Tap bubbles, goals with rewards, timed challenges, VIP ratings and monthly prize money. Off = pure simulation.', 'check'],
 ];
@@ -588,8 +588,8 @@ function showHome() {
   const nf = document.getElementById('nf');
   if (nf) wireNewForm(nf);
 }
-// New game: a short wizard. "Just play" skips Doc's questions; learners and founders answer them.
-let wzSkipProfile = false;   // set when Doc's welcome already asked who you are
+// New game: a short wizard. "Just play" skips Mentor's questions; learners and founders answer them.
+let wzSkipProfile = false;   // set when Mentor's welcome already asked who you are
 const FUN_NAMES = ['车库实验室', '火箭工位', '点子公司', '小巨人', '像素合伙人', '下一个风口', '咖啡创业社'];
 const PROFILE_PRESET = { player: 'casual', learner: 'student', founder: 'founder' };
 function newGameHTML() {
@@ -604,7 +604,7 @@ function newGameHTML() {
   <div class="wzsteps"></div>
   <section data-step="0"><h4>Who are you?</h4><div class="presets prof">
     ${card('player', '🎮 I just want to play', 'A classic tycoon. Pick a name and go: no forms, no homework.')}
-    ${card('learner', '🎓 I\'m here to learn', 'Learn how a business really works. Doc explains everything and you get a learning report.')}
+    ${card('learner', '🎓 I\'m here to learn', 'Learn how a business really works. Mentor explains everything and you get a learning report.')}
     ${card('founder', '🚀 I have a real idea', 'Test it like a founder: your own numbers, real-world data and an investor memo.')}</div></section>
   <section data-step="1" hidden><h4>Your company</h4>
     <label class="f" for="nf-name">Company name</label><input type="text" id="nf-name" name="name" maxlength="40" placeholder="e.g. ${pick(FUN_NAMES)}">
@@ -637,7 +637,7 @@ function wireNewForm(nf) {
   nf.look = randomLook(true); lk.innerHTML = creatorHTML(); wireCreator(lk, nf.look);
   const prof = () => nf.querySelector('[name=profile]:checked').value;
   const order = () => prof() === 'player' ? [0, 1, 3] : [0, 1, 2, 3];
-  const LBL = ['You', 'Company', "Doc's questions", 'Play'];
+  const LBL = ['You', 'Company', "Mentor's questions", 'Play'];
   let at = 0;
   const syncPace = () => { const sel = nf.querySelector('#cfg-daySec'); if (sel) sel.value = nf.querySelector('[name=pace]:checked').value; };
   const upd = () => { const c = readCfg(nf); multv.textContent = '×' + multOf(c); nf.querySelectorAll('[data-rv]').forEach(el => el.textContent = '×' + c[el.dataset.rv]); };

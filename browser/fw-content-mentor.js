@@ -1,6 +1,6 @@
-// Layer 4b (FW Content — target for Phase 2 removal/replacement): industry flavor, Doc mentor, title, guide, walls, char creator.
+// Layer 4b (FW Content — target for Phase 2 removal/replacement): industry flavor, Mentor mentor, title, guide, walls, char creator.
 // =====================================================================
-// INDUSTRY FLAVOR: what Doc says about each business, what customers post, and events specific to it
+// INDUSTRY FLAVOR: what Mentor says about each business, what customers post, and events specific to it
 // =====================================================================
 const IND_INFO = {
   saas: { intro: () => `You're building <b>software</b>. Your ${roleName('dev')}s write the code and every release adds features. Customers pay every month, and serving one more costs almost nothing, but buggy software makes people cancel.`,
@@ -136,7 +136,7 @@ const IND_EVENTS = [
 EVENTS.push(...IND_EVENTS);
 
 // =====================================================================
-// MENTOR: Doc runs the tutorial, explains every window and steps in when something goes wrong
+// MENTOR: Mentor runs the tutorial, explains every window and steps in when something goes wrong
 // =====================================================================
 const arcade = () => !!S && S.cfg.arcade !== false;
 const mentorOn = () => !!S && S.cfg.mentor !== false;
@@ -196,7 +196,7 @@ function mentorUpdate() {
   if (!MT.mode) setHl(null);
 }
 
-// "What is this?": Doc explains each window the first time you open it, and again from its ? button.
+// "What is this?": Mentor explains each window the first time you open it, and again from its ? button.
 const HELP = {
   product: () => `<b>Product.</b> ${roleName('dev')}s build the next ${I().prod} (blue bar) and ${roleName('design')}s polish it (pink bar). Each release raises quality, which raises the fair price and how many leads buy. Support coverage keeps customers from leaving.`,
   market: () => `<b>Marketing & sales.</b> Buzz brings leads every day and fades 12% daily, so keep feeding it. ${roleName('sales')} staff turn leads into customers, and a few buy on their own. Start near the fair price, then test higher.`,
@@ -495,7 +495,7 @@ const GUIDE = [
   { t: '🎲 Events & modes', h: () => `<p>Every few days something happens: a viral post, an outage, an investor, or events specific to your kind of business. Most of them ask you to choose.</p>
     ${gloss([['🎮 Casual', 'Generous market, no taxes.'], ['📚 Student', 'Balanced, no taxes. Best to learn.'], ['🔥 Challenger', 'Tight cash, tough market, taxes on.'],
       ['🚀 Founder', 'Real-world costs and taxes for your country. Pure simulation: no tap bubbles or prize money.'],
-      ['🧑‍🏫 Mentor', 'Doc explains things and warns you when something goes wrong.'],
+      ['🧑‍🏫 Mentor', 'Mentor explains things and warns you when something goes wrong.'],
       ['🕹️ Arcade', 'Tap bubbles, goals with rewards, timed challenges and monthly awards.']])}` },
   { t: '🔬 Testing your idea', h: () => `<p>Every idea rests on guesses: how many customers there are, what they pay, how many stay. Each project in Still in Business has a <b>hidden truth</b> for those numbers, and reality usually turns out a bit worse than founders expect.</p>
     ${gloss([['🔬 Validate', 'Run tests (interviews, landing page, pre-sales, pilot…) to narrow what you know. Some take your own time, so you can\'t build meanwhile.'], ['🗣️ Interviews', 'Cheap, but people say they would pay more than they really do.'], ['💲 Pre-sales', 'The most honest price test: asking for real money.'], ['📄 Memo', 'Your guesses, evidence and decisions. Founders can add real-world data so the game follows reality.'], ['Stress test', 'Your current plan in 100 possible worlds: survival rate and what must be true.']])}` },
