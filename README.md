@@ -119,11 +119,16 @@ STILL_IN_BUSINESS_CONFIG_FILE=/path/to/config.json
 | :--- | :--- | :--- |
 | `disabledFeatures` | `ideaLab` `scout` `goals` `mentor` | 测试我的想法 / 侦察模式 / 目标面板 / 玩法说明 |
 | `disabledModules` | `product` `validate` `market` `finance` `team` `hire` `office` `build` `pitch` `log` | 对应经营模块的入口（dock 与统计条同步收起） |
+| `lockedFeatures` / `lockedModules` | 同上键位 | 锁定为**常开**：玩家无法在客户端关闭（课堂/竞技场景用） |
 
 非法配置（坏 JSON、未知键）一律 **fail-open 到全量**并打日志——裁剪是运营偏好，
 不该让部署起不来，也不能让拼写错误悄悄失效。开关以 `fw-features.js` 随请求生成
 （配置行 + 引导脚本），改配置重启宿主即生效。后续回归的内容
 （引导剧情、每日挑战、求职档案等）会注册为新的开关键，默认开放。
+
+**玩家也可以自己开关**：标题页「⚙️ Settings → 🧩 Modules」里，未被部署锁定的入口
+与模块可由玩家自由开/关（偏好存浏览器，部署锁定优先 🔒）。开关只影响入口可见性，
+经济与判定不受影响。
 
 ## 6. 安全模型
 

@@ -66,16 +66,19 @@ test('随包前端：入口页引用相对路径，资产齐全，且与 index.j
 test('部署裁剪配置解析：默认全量、非法输入 fail-open、合法键收敛', async () => {
   const { resolveFrontConfig } = await import('../index.js');
   const none = resolveFrontConfig({});
-  assert.deepEqual(none.config, { disabledFeatures: [], disabledModules: [] });
+  assert.deepEqual(none.config, { disabledFeatures: [], disabledModules: [], lockedFeatures: [], lockedModules: [] });
   assert.equal(none.error, undefined);
   const ok = resolveFrontConfig({ STILL_IN_BUSINESS_CONFIG: '{"disabledFeatures":["ideaLab"],"disabledModules":["pitch","log"]}' });
-  assert.deepEqual(ok.config, { disabledFeatures: ['ideaLab'], disabledModules: ['pitch', 'log'] });
+  assert.deepEqual(ok.config, { disabledFeatures: ['ideaLab'], disabledModules: ['pitch', 'log'], lockedFeatures: [], lockedModules: [] });
+  const locked = resolveFrontConfig({ STILL_IN_BUSINESS_CONFIG: '{"lockedModules":["finance"]}' });
+  assert.deepEqual(locked.config.lockedModules, ['finance']);
+  assert.deepEqual(locked.config.disabledModules, []);
   for (const bad of ['not-json', '{"disabledFeatures":["nope"]}', '{"disabledModules":"log"}', '{"unknown":[]}']) {
     const r = resolveFrontConfig({ STILL_IN_BUSINESS_CONFIG: bad });
     assert.ok(r.error, '非法配置应报错：' + bad);
-    assert.deepEqual(r.config, { disabledFeatures: [], disabledModules: [] });
+    assert.deepEqual(r.config, { disabledFeatures: [], disabledModules: [], lockedFeatures: [], lockedModules: [] });
   }
   const missing = resolveFrontConfig({ STILL_IN_BUSINESS_CONFIG_FILE: '/nonexistent/fw.config.json' });
   assert.equal(missing.error, 'CONFIG_FILE_UNREADABLE');
-  assert.deepEqual(missing.config, { disabledFeatures: [], disabledModules: [] });
+  assert.deepEqual(missing.config, { disabledFeatures: [], disabledModules: [], lockedFeatures: [], lockedModules: [] });
 });

@@ -119,15 +119,16 @@ function frontName(rawRest) {
   }
 }
 
-// 部署裁剪配置：社区默认全量（什么都不配）；部署方可通过配置屏蔽部分入口与模块。
+// 部署裁剪配置：社区默认全量（什么都不配）；部署方可通过配置屏蔽部分入口与模块，
+// 或把某些入口锁定为常开（用户不可关闭）。
 // 配置来源（按序）：STILL_IN_BUSINESS_CONFIG（内联 JSON）→ STILL_IN_BUSINESS_CONFIG_FILE（文件路径）。
 // 非法配置一律 fail-open 到全量并打日志——裁剪是运营偏好，不该让部署起不来。
 export const FRONT_FEATURE_KEYS = Object.freeze(['ideaLab', 'scout', 'goals', 'mentor']);
 export const FRONT_MODULE_KEYS = Object.freeze(['product', 'validate', 'market', 'finance', 'team', 'hire', 'office', 'build', 'pitch', 'log']);
-const EMPTY_FRONT_CONFIG = Object.freeze({disabledFeatures: [], disabledModules: []});
+const EMPTY_FRONT_CONFIG = Object.freeze({disabledFeatures: [], disabledModules: [], lockedFeatures: [], lockedModules: []});
 
 export function resolveFrontConfig(env) {
-  const empty = () => ({disabledFeatures: [], disabledModules: []});
+  const empty = () => ({disabledFeatures: [], disabledModules: [], lockedFeatures: [], lockedModules: []});
   let source = null;
   if (typeof env.STILL_IN_BUSINESS_CONFIG === 'string' && env.STILL_IN_BUSINESS_CONFIG.trim() !== '') {
     source = env.STILL_IN_BUSINESS_CONFIG;
@@ -147,7 +148,9 @@ export function resolveFrontConfig(env) {
   }
   if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) return {config: empty(), error: 'CONFIG_NOT_OBJECT'};
   for (const key of Object.keys(parsed)) {
-    if (key !== 'disabledFeatures' && key !== 'disabledModules') return {config: empty(), error: 'CONFIG_UNKNOWN_KEY'};
+    if (key !== 'disabledFeatures' && key !== 'disabledModules' && key !== 'lockedFeatures' && key !== 'lockedModules') {
+      return {config: empty(), error: 'CONFIG_UNKNOWN_KEY'};
+    }
   }
   const pick = (key, allowed) => {
     const list = parsed?.[key];
@@ -157,8 +160,12 @@ export function resolveFrontConfig(env) {
   };
   const disabledFeatures = pick('disabledFeatures', FRONT_FEATURE_KEYS);
   const disabledModules = pick('disabledModules', FRONT_MODULE_KEYS);
-  if (disabledFeatures === null || disabledModules === null) return {config: empty(), error: 'CONFIG_UNKNOWN_KEY'};
-  return {config: {disabledFeatures, disabledModules}};
+  const lockedFeatures = pick('lockedFeatures', FRONT_FEATURE_KEYS);
+  const lockedModules = pick('lockedModules', FRONT_MODULE_KEYS);
+  if (disabledFeatures === null || disabledModules === null || lockedFeatures === null || lockedModules === null) {
+    return {config: empty(), error: 'CONFIG_UNKNOWN_KEY'};
+  }
+  return {config: {disabledFeatures, disabledModules, lockedFeatures, lockedModules}};
 }
 
 export function apply(ctx) {

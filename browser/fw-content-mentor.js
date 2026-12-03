@@ -309,7 +309,22 @@ tbtns.addEventListener('click', e => {
     case 'new': case 'load': case 'scout':
       hideTitle(); homeTab = t.dataset.t === 'load' ? 'projects' : t.dataset.t; showHome(); break;
     // [已删: ranking / trials / profile / daily 标题页分支] 停用。
-    case 'settings':
+    case 'settings': {
+      // 用户侧模块开关：部署配置定边界（disabled 硬关 / locked 常开），其余由玩家自选，
+      // 偏好存浏览器。锁定的入口显示 🔒 且不可切换。
+      let modRows = '';
+      if (window.FW_FEATURES) {
+        const row = (label, kind, key) => {
+          const locked = kind === 'f' ? !FW_FEATURES.canToggle(key) : !FW_FEATURES.canToggleModule(key);
+          const off = kind === 'f' ? FW_FEATURES.off(key) : FW_FEATURES.moduleOff(key);
+          return `<label class="tsrow chk"><span>${label}${locked ? ' 🔒' : ''}</span><input type="checkbox" data-fwmod="${kind}:${key}" ${off ? '' : 'checked'} ${locked ? 'disabled' : ''} style="width:auto"></label>`;
+        };
+        const feats = [['⚡ Idea lab (Test my idea)', 'ideaLab'], ['🕵️ Scout mode', 'scout'], ['🎯 Goals panel', 'goals'], ['❓ How to play', 'mentor']];
+        const mods = [['🛠️ Product', 'product'], ['🔬 Validate', 'validate'], ['📣 Market', 'market'], ['💰 Finance', 'finance'], ['👥 Team', 'team'], ['🧑‍💼 Hiring', 'hire'], ['🏢 Office', 'office'], ['🔨 Build', 'build'], ['📄 Memo', 'pitch'], ['📜 Log', 'log']];
+        modRows = '<div class="tsrow"><span>🧩 Modules</span></div>'
+          + feats.map(([l, k]) => row(l, 'f', k)).join('')
+          + mods.map(([l, k]) => row(l, 'm', k)).join('');
+      }
       titlePanel('⚙️ Settings', `<div class="tsrow"><span>🌐 Language</span>${langSelect('tLang')}</div>
         <div class="tsrow"><span>🔊 Effects</span><input type="range" id="tVolSfx" min="0" max="1" step="0.05" aria-label="Effects volume"></div>
         <div class="tsrow"><span>🎵 Music</span><input type="range" id="tVolMus" min="0" max="1" step="0.05" aria-label="Music volume"></div>
@@ -319,6 +334,7 @@ tbtns.addEventListener('click', e => {
         <div class="tsrow"><span>✨ Intro</span><button class="btn sec" id="tSplash">Replay the intro animation</button></div>
         <label class="tsrow chk"><span>🪟 Several windows</span><input type="checkbox" id="tMulti" ${ui.multiWin ? 'checked' : ''} style="width:auto"> <small class="note">Off: opening a window folds the others</small></label>
         <div class="tsrow"><span>🪟 Windows</span><button class="btn sec" id="tLayout">Reset window positions</button></div>
+        ${modRows}
         <p class="tcred"><a href="#" id="tCred">Credits</a></p>`);
       document.getElementById('tLang').onchange = ev => setLang(ev.target.value);
       document.getElementById('tCred').onclick = ev => { ev.preventDefault(); showCredits(); };
@@ -333,7 +349,20 @@ tbtns.addEventListener('click', e => {
       document.getElementById('tSplash').onclick = () => { tset.hidden = true; playSplash(); };
       document.getElementById('tMulti').onchange = ev => { ui.multiWin = ev.target.checked; saveUI(); syncMenus(); };
       document.getElementById('tLayout').onclick = ev => { ui.pos = {}; ui.min = {}; saveUI(); ev.target.textContent = '✔ Done'; };
+      // 用户侧开关生效：入口即时显隐，经济与判定不变。
+      const TITLE_BUTTON_OF = { ideaLab: 'quick', scout: 'scout', mentor: 'howto', goals: 'goals' };
+      tsetb.querySelectorAll('[data-fwmod]').forEach(el => el.onchange = () => {
+        const [kind, key] = el.dataset.fwmod.split(':');
+        const on = el.checked;
+        const ok = kind === 'f' ? FW_FEATURES.set(key, on) : FW_FEATURES.setModule(key, on);
+        if (!ok) return;
+        if (kind === 'm' && typeof FW_MODEL !== 'undefined') FW_MODEL.syncSurfaces();
+        if (kind === 'f' && typeof dirty !== 'undefined') dirty = true;
+        const btnKey = TITLE_BUTTON_OF[key];
+        if (btnKey) { const stale = tbtns.querySelector(`[data-t="${btnKey}"]`); if (stale) stale.style.display = on ? '' : 'none'; }
+      });
       break;
+    }
     case 'howto': openGuide(); break;
     case 'quick': quickPanel(); break;
     // [已删: case 'daily' 入口] 停用 Daily。

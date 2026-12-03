@@ -242,7 +242,7 @@ test('standalone mode: the bundled front end is served with a strict whitelist a
   const features = await fetch(host + '/fw/fw-features.js', {headers: {Cookie: 'dsh=authenticated'}});
   assert.equal(features.status, 200);
   const featuresText = await features.text();
-  assert.match(featuresText, /^window\.__FW_CONFIG__=\{"disabledFeatures":\[\],"disabledModules":\[\]\};/);
+  assert.match(featuresText, /^window\.__FW_CONFIG__=\{"disabledFeatures":\[\],"disabledModules":\[\],"lockedFeatures":\[\],"lockedModules":\[\]\};/);
   assert.match(featuresText, /FW_FEATURES/);
 });
 
@@ -267,7 +267,7 @@ test('deployment config: STILL_IN_BUSINESS_CONFIG reaches the generated features
   const features = await fetch(host + '/fw/fw-features.js', {headers: {Cookie: 'dsh=authenticated'}});
   assert.equal(features.status, 200);
   const text = await features.text();
-  assert.match(text, /window\.__FW_CONFIG__=\{"disabledFeatures":\["ideaLab","scout"\],"disabledModules":\["pitch"\]\};/);
+  assert.match(text, /window\.__FW_CONFIG__=\{"disabledFeatures":\["ideaLab","scout"\],"disabledModules":\["pitch"\],"lockedFeatures":\[\],"lockedModules":\[\]\};/);
   assert.match(text, /FW_FEATURES/);
   // 配置只进开关文件；入口页保持静态。
   const page = await fetch(host + '/fw/fw.html', {headers: {Cookie: 'dsh=authenticated'}});
