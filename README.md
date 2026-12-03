@@ -5,15 +5,15 @@
 ![Node](https://img.shields.io/badge/node-%E2%89%A524-brightgreen)
 ![DSH](https://img.shields.io/badge/DSH-0.2.1--rc.5-blue)
 
-**活过第一年（Still in Business）** 的 DSH 插件：**装上即玩的单机经营模拟**——游戏前端与本地引擎随包分发，进度存浏览器，不需要任何服务端；也可选接入由部署方提供的远程运行时（由运行时权威裁决），此时插件承担「已认证的代理 + 幕僚桥」。
+**活过第一年（Still in Business）** 的 DSH 插件：**装上即玩的单机经营模拟**——游戏前端与本地引擎随包分发，进度存浏览器，不需要任何服务端、账号与配置。
 
-**EN**: DSH plugin for **Still in Business (活过第一年)**, a business simulation game. Play standalone out of the box — the front end and local engine ship with the plugin, saves live in the browser. Optionally connect a game server for server-authoritative play; the plugin then proxies actions, state and adviser artifacts, and never owns the economy.
+**EN**: DSH plugin for **Still in Business (活过第一年)**, a business simulation game. Play standalone out of the box — the front end and local engine ship with the plugin, saves live in the browser. Zero configuration, zero dependencies, zero accounts.
 
-> 品牌与术语：本游戏基于 [tobeficv/founders-way](https://github.com/tobeficv/founders-way)（AGPL-3.0）的衍生分支，按上游 [TRADEMARKS.md](https://github.com/tobeficv/founders-way/blob/main/TRADEMARKS.md) 的政策（"Forks must use a different name"）更名为 **Still in Business / 活过第一年**，简称 **SIB**（环境变量前缀 `SIB_*` 即由此而来）。详见下文「许可与商标」。
+> 品牌与术语：本游戏基于 [tobeficv/founders-way](https://github.com/tobeficv/founders-way)（AGPL-3.0）的衍生分支，按上游 [TRADEMARKS.md](https://github.com/tobeficv/founders-way/blob/main/TRADEMARKS.md) 的政策（"Forks must use a different name"）更名为 **Still in Business / 活过第一年**，简称 **SIB**（历史环境变量前缀 `STILL_IN_BUSINESS_*` 即由此而来）。详见下文「许可与商标」。
 >
-> 🗺️ **路线图**：一个确定性模拟内核，多种表面——DSH 插件 → Web/PWA → 微信小游戏 → 桌面端；内容包、模块 API、确定性回放与竞技排行。见 [ROADMAP.md](./ROADMAP.md)。
+> 🗺️ **路线图**：一个确定性模拟内核，多种表面——DSH 插件 → Web/PWA → 微信小游戏 → 桌面端；内容包、模块 API、确定性回放与排行。见 [ROADMAP.md](./ROADMAP.md)。
 >
-> 📦 **发行形态**：本仓库是 SIB 插件的上游主干。单机形态开箱即用；服务端形态由各部署方自行接入（环境变量见下）。上游主干上验证过的改进，会被各部署形态持续继承。
+> 📦 **发行形态**：本仓库是 SIB 插件的上游主干，聚焦**单机形态**。上游主干上验证过的改进，会被各部署形态持续继承；在线形态在路线图上（确定性内核与命令日志已为其预留架构）。
 
 | 🏠 标题 | 🏢 经营中 | 🧩 可裁剪 | 🌐 多语言 |
 | :---: | :---: | :---: | :---: |
@@ -22,68 +22,45 @@
 ## ✨ 特性
 
 - 🎒 **单机即玩**：随包前端 + 本地引擎 + 浏览器存档，零配置零依赖零账号
-- 🏛️ **服务端权威模式**（可选）：现金、订单、交付的裁决全在服务端，浏览器只是投影
 - 🧩 **部署裁剪**：部署方特性开关——硬关 / 锁定常开 / 用户自选三态，fail-open 到全量
 - 🕹️ **用户侧开关**：玩家可在设置中自选入口与模块（部署锁定优先）
 - 🗣️ **多语言**：中文 / English / Español / Português / Français / Deutsch，浏览器语言自动识别，`FW_I18N.register` 社区语言包 API
 - 🪪 **创始人档案**：玩法统计 → 能力雷达 → 可复制/打印的创始人 CV
-- 🤖 **AI 幕僚桥**（可选）：任务队列、交付物 SHA-256 存证、配额与失败分类
-- 🔒 **安全默认**：实例凭据永不过浏览器、静态资产白名单、fail-closed
-- 🧪 **28 项测试守卫**：零依赖零构建，`npm test` 即跑
+- 🎨 **体块美术**：three.js 低模办公室与街区，程序化生成，零外部素材
+- 🔒 **安全默认**：宿主准入门、静态资产精确白名单、fail-open 配置
+- 🧪 **23 项测试守卫**：零依赖零构建，`npm test` 即跑
 
 ## 1. 它是什么
 
-活过第一年（Still in Business）是一个经营模拟游戏：一家车库公司的 365 天，在现金、租约、
-订单与客户交付之间做取舍。判定就写在玩法里——创意实验室直接输出
-*"Still in business after a year"*，而破产结算语是 *"most real companies die from
-running out of money, not out of ideas"*。插件有两种运行模式：
+活过第一年（Still in Business）是一个经营模拟游戏：一家车库公司的 365 天，在现金、
+订单与客户交付之间做取舍。你只有一笔积蓄和一个想法——把它变成能活过第一年的公司。
 
-| | 单机模式（默认） | 远程运行时模式（可选） |
-| :--- | :--- | :--- |
-| 需要什么 | 只需 DSH | 远程运行时 + 访问凭据 |
-| 前端来源 | 插件自带 `browser/`（`/fw/fw.html`） | 远程运行时（`/fw?server=1`） |
-| 经济引擎 | 本地引擎（浏览器内） | 运行时唯一权威 |
-| 进度存档 | 浏览器 localStorage | 运行时账本 |
-| 幕僚与租约确认 | 不可用 | 可用 |
-
-单机模式**装上即可玩**：面板 iframe 加载随包前端，本地引擎跑经济，存档在
-浏览器里，什么环境变量都不用配。远程运行时模式下经营裁决全在运行时，浏览器
-只是投影；插件不自绘经营界面，只做「已认证的代理 + 幕僚桥」：
-
-- 在 DSH 侧栏注册「商业模拟」面板，`main` 区用受限 iframe 加载
-  `/fw/fw.html`（单机）或远程运行时的 `/fw?server=1`（可选）；
-- 在服务端注册 `/api/still-in-business/*` 路由，把玩家的动作、观测、状态与幕僚产物
-  用**访问凭据**代理到运行时；凭据只在宿主侧拼接。
+插件把整份游戏装进 DSH：侧栏「商业模拟」面板的受限 iframe 里，就是完整的游戏——
+前端、本地引擎与存档全部随包分发，运行在浏览器里。
 
 ```
 DSH 控制台
- ├─ 侧栏「商业模拟」 ─ main 区 iframe ─┬─► 插件自带前端 /fw/fw.html      （单机，默认）
- │                                     └─► 远程运行时 /fw?server=1     ← SIB_PANEL_ORIGIN（可选）
- └─ 插件路由 /api/still-in-business/* ─ 访问凭据 ─► 远程运行时          ← SIB_SERVICE_URL（可选）
-       └─ 白名单端点：动作 / 观测 / 状态 / 面板与配置 / 幕僚任务与产物
-       ├─ /action /observations /state            （动作·观测·状态，requestId 幂等）
-       ├─ /panel/config /rental/config /customer/config
-       └─ /adviser/jobs /adviser/profile /adviser/jobs/:id/file /adviser/jobs/:id/stage
+ ├─ 侧栏「商业模拟」 ─ main 区受限 iframe ─► /fw/fw.html（随包前端）
+ │     ├─ 本地引擎：经济结算、经营日、事件（全部浏览器内）
+ │     └─ 存档：localStorage（刷新与重开都在）
+ ├─ 插件路由 /fw 静态白名单 ─► 精确文件名分发随包前端资产（ETag/304）
+ └─ 插件路由 /api/still-in-business/panel/config ─► 面板地址下发
 ```
 
 ## 2. 装进来的是什么
 
 | 文件 | 内容 |
 | :--- | :--- |
-| `index.js` | 服务端路由：端点白名单分发、实例凭据代理、面板/租约确认配置下发、幕僚桥装配 |
+| `index.js` | 静态白名单分发（`/fw/*`）+ 面板配置端点（`/api/still-in-business/panel/config`） |
 | `client.js` | 浏览器托管壳（约 50 行）：侧栏入口 + main 区 iframe，面板地址取自 `/panel/config`，不自行拼接 |
-| `adviser.js` | 幕僚桥：任务队列（落盘 + 幂等收据）、人设读写、交付物 SHA-256 冻结与下载 |
-| `native-runner.js` | 幕僚任务的原生执行器：spawn 宿主 `dsh headless`，配额失败与执行失败分类、超时/中断不自动重跑 |
-| `browser/` | 随包的完整游戏前端（AGPL-3.0）：单机模式的完整游戏；快照与改动见 [browser/PROVENANCE.md](./browser/PROVENANCE.md) |
-| `docs/ARCHITECTURE.md` | 架构文档：分层、运行模式、模块化切口与演进原则 |
+| `browser/` | 随包的完整游戏前端（AGPL-3.0）：前端、本地引擎与全部素材；快照与改动见 [browser/PROVENANCE.md](./browser/PROVENANCE.md) |
+| `fw-features.js`（生成） | 部署裁剪配置行 + 引导脚本，随请求生成 |
 | `cordis.patch.yml` | cordis 插入配置（`dsh plugin add` 依据） |
 
 ## 3. 前置条件
 
-**单机模式无需任何前置条件**——装上就能玩。只有远程运行时模式需要连一个
-可访问的运行时（它是独立项目，获取方式见本插件发布页）。
-未配置服务端时插件如实降级：面板进入单机模式，代理类端点返回
-503 `SIB_UNCONFIGURED`，不会装作已连接。
+**没有前置条件**——装上就能玩。游戏不需要服务端、账号、密钥或任何外部资源：
+美术程序化生成，音效由浏览器实时合成。
 
 ## 4. 安装
 
@@ -101,21 +78,7 @@ dsh plugin add https://github.com/winston003/dsh-plugin-still-in-business
 
 **装完需要重启宿主**——插件在 `apply()` 阶段注册路由与面板，不是热加载。
 
-## 5. 配置（环境变量）
-
-全部变量都可缺省——**什么都不配就是单机模式**。服务端模式需要前两项：
-
-| 变量 | 必填 | 说明 |
-| :--- | :--- | :--- |
-| `SIB_SERVICE_URL` | 是 | 远程运行时的 origin。必须是纯 origin（http/https，无路径） |
-| `SIB_INSTANCE_TOKEN` | 是 | 该实例的 Bearer 凭据（32–256 位 `A-Za-z0-9_-`） |
-| `SIB_PANEL_ORIGIN` | 建议 | 浏览器可达的面板 origin（iframe 加载 `<origin>/fw?server=1`）。容器内 `SIB_SERVICE_URL` 常是内网地址，浏览器打不开时必须显式配置；非法值（带路径/非 http 协议）fail-closed 503 |
-| `SIB_RENTAL_CONFIRM_URL` | 否 | 租约确认服务的地址（路径需以 `/rental` 结尾；面板的 customer / course 入口按同前缀推导）；仅在接受 https 或本机回环、且主机名与实例不同、无凭据无查询串时下发给面板 |
-| `SIB_ADVISER_DATA_DIR` | 否 | 幕僚工作区目录；缺省用 `$DSH_HOME/still-in-business/rental-adviser`。两者都没有时幕僚面板关闭并打日志说明 |
-| `SIB_ADVISER_API_URL` | 幕僚必填 | 模型服务的 OpenAI 兼容 baseURL（会作为子进程的 `OPENAI_BASE_URL`）；不配则幕僚桥返回 503 `DSH_NOT_CONFIGURED` |
-| `DSH_ADVISER_BIN` / `DSH_ADVISER_MODEL` | 否 | 幕僚原生执行的二进制与模型（缺省 `dsh`；`dsh --version` 必须为钉住版本） |
-| `SIB_ADVISER_API_KEY` | 否 | 模型服务的 API key（缺省占位值 `player-route`） |
-| `OPENAI_API_KEY` / `OPENAI_BASE_URL` | 幕僚需要 | 子进程的模型路由 |
+## 5. 配置（全部可缺省）
 
 ### 部署裁剪（特性开关，可选）
 
@@ -136,12 +99,7 @@ STILL_IN_BUSINESS_CONFIG_FILE=/path/to/config.json
 
 非法配置（坏 JSON、未知键）一律 **fail-open 到全量**并打日志——裁剪是运营偏好，
 不该让部署起不来，也不能让拼写错误悄悄失效。开关以 `fw-features.js` 随请求生成
-（配置行 + 引导脚本），改配置重启宿主即生效。后续回归的内容
-（引导剧情、每日挑战、求职档案等）会注册为新的开关键，默认开放。
-
-**玩家也可以自己开关**：标题页「⚙️ Settings → 🧩 Modules」里，未被部署锁定的入口
-与模块可由玩家自由开/关（偏好存浏览器，部署锁定优先 🔒）。开关只影响入口可见性，
-经济与判定不受影响。
+（配置行 + 引导脚本），改配置重启宿主即生效。
 
 ### 多语言（自动识别 + 社区语言包）
 
@@ -155,17 +113,9 @@ STILL_IN_BUSINESS_CONFIG_FILE=/path/to/config.json
 
 - **复用宿主准入门**：每个请求先过宿主的 `connection.requestRejection`；
   不从浏览器接收任何身份、凭据或 Cookie。
-- **访问凭据只在宿主侧拼接**：浏览器伪造的 `Authorization`、
-  `oai-authenticated-*`、`X-Foreign-Market` 一律不透传（有测试断言）。
-- **变更动作从严**：仅 POST + JSON（`415` 否决其它类型）、要求 `Origin` 存在且与
-  `Host` 同源（`403`；宿主准入也做同一道围栏，插件侧不依赖它）、body 上限 16 KB
-  （`413`）、上游超时 10 秒。
-- **上游响应白名单**：非 `application/json` 一律 502，不转发未知内容。
-- **确认地址不乱发**：`SIB_RENTAL_CONFIRM_URL` 只有在
-  https（或本机回环 http）、主机名与运行时不同、且无凭据/查询串时才下发。
 - **静态资产白名单**：随包前端只按精确文件名从 `browser/` 分发（带 ETag
-  条件请求），白名单外与目录穿越一律 404（有测试断言）；代理类端点在
-  未配置运行时如实 503，不装作已连接。
+  条件请求），白名单外与目录穿越一律 404（有测试断言）。
+- **fail-open 配置**：裁剪配置损坏时回落全量并打日志，不让部署起不来。
 - **同源前端的信任边界**：单机模式下 `/fw` 与宿主同源，随包前端因此拥有与控制台
   相同的 DOM / 同源 RPC 权限（会话 Cookie 是 `HttpOnly`，读不到）。升级 `browser/`
   等同于发布宿主代码；需要更强隔离时把面板放到独立 origin，而不是加 `sandbox`
@@ -176,15 +126,16 @@ STILL_IN_BUSINESS_CONFIG_FILE=/path/to/config.json
 零依赖、零构建：原生 ES modules + 经典脚本，`npm test` 直接跑（Node ≥ 24）。
 
 ```
-index.js client.js adviser.js native-runner.js   插件桥接层（MIT）
-browser/                                          游戏前端（AGPL-3.0，随包分发）
-  ├─ fw-economy.js fw-state.js fw-grid.js         模拟：经济/状态/网格
-  ├─ fw-idea-career.js                            想法模型 · 创意实验室 · 侦察
-  ├─ fw-title-slots.js                            标题槽位注册表（模块化切口）
-  ├─ fw-features.js                               特性开关引导（部署配置 + 用户偏好）
-  ├─ fw-i18n.js                                   多语言（zh/es/pt/fr/de + 注册 API）
-  └─ fw-scene3d.js fw-shell.css …                 3D 场景与界面
-test/                                             23 项测试（零依赖）
+index.js client.js                                 插件桥接层（MIT）：静态白名单 + 面板配置
+browser/                                           游戏前端（AGPL-3.0，随包分发）
+  ├─ fw-economy.js fw-state.js fw-grid.js          模拟：经济/状态/网格
+  ├─ fw-idea-career.js                             想法模型 · 创意实验室 · 侦察
+  ├─ fw-title-slots.js                             标题槽位注册表（模块化切口）
+  ├─ fw-features.js                                特性开关引导（部署配置 + 用户偏好）
+  ├─ fw-i18n.js                                    多语言（zh/es/pt/fr/de + 注册 API）
+  └─ fw-scene3d.js fw-shell.css …                  3D 场景与界面
+test/                                              测试（零依赖）
+docs/                                              架构文档
 ```
 
 - **模块化切口**：标题页按钮走 `FW_TITLE_SLOTS` 注册表（`add/visible/render/dispatch`），
@@ -198,16 +149,14 @@ test/                                             23 项测试（零依赖）
 
 | 已验证 | 方法 |
 | :--- | :--- |
-| 只代理白名单端点；已退役地址（广场/信箱/教师）404 且上游零调用 | 假上游收包断言 |
-| 浏览器伪造身份头不透传；上游只收到实例 `Bearer`；Cookie 不转发 | 逐头断言 |
-| `SIB_PANEL_ORIGIN` 与内网 `SIB_SERVICE_URL` 解耦；非法值 fail-closed 503 | 挂载矩阵断言 |
-| 单机双模：未配服务端时 `panel/config` 落到随包前端、代理端点如实 503、租约配置照常应答 | 挂载矩阵断言 |
-| 随包前端：精确文件名白名单分发、ETag 条件请求 304、未知路径与目录穿越 404 | 断言 |
-| 部署裁剪配置直达生成的 `fw-features.js`；配置不进入口页 | 断言 |
-| manifest 一致性：`dsh.bundle`、cordis insert id、客户端模块 id、`files` 清单、`engines.dsh` 与代码钉住版本、入口页资产引用与分发白名单一致 | manifest 守卫测试 |
+| 静态白名单：精确文件名分发、ETag 条件请求 304、未知路径与目录穿越 404 | 断言 |
+| 面板配置：单机模式直达随包前端、面板 scheme 只认 http(s) | 挂载矩阵断言 |
+| 部署裁剪配置：内联与配置文件直达 `fw-features.js`，坏文件 fail-open 到全量 | 断言 |
+| 宿主准入门：未认证 401，POST 拒绝 | 断言 |
+| manifest 一致性：`dsh.bundle`、cordis insert id、客户端模块 id、`files` 清单、入口页资产引用与分发白名单一致 | manifest 守卫测试 |
 | 标题槽位注册表：可见性条件、特性过滤、渲染分区、同 id 覆盖、派发协议 | 注册表契约测试 |
-| 用户开关：部署锁优先、用户偏好持久化与合并、损坏存档视为空 | 引导脚本沙盒断言 |
-| 服务端模式同代插件已在本地 DSH 实例 + 游戏服务端拓扑真机跑通（面板加载、动作代理、幕僚桥） | 本仓代码源自该内部版本的稳定线 |
+| 用户开关：偏好持久化与合并、损坏存档视为空 | 引导脚本沙盒断言 |
+| 多语言：词典规模、品牌清洗、自动识别矩阵、注册 API | 沙盒断言 |
 | 单机模式已在本地 DSH 实例真机跑通（新开局、经营时钟、每日结算、刷新后存档恢复） | 真机验证 |
 
 **未验证（装完请当成自检清单）**：Windows 宿主；大型存档（多项目 + 长历史）
@@ -216,14 +165,14 @@ test/                                             23 项测试（零依赖）
 ### 安装后自检
 
 1. 重启宿主后侧栏出现「商业模拟」；
-2. 打开面板：未配置服务端即进入单机模式（`/fw/fw.html`，本地引擎）；配置后加载 `/fw?server=1`；
-3. 单机：开一局经营并刷新页面，进度应仍在（localStorage）；服务端：做一次无害动作（如改公司名），服务端账本出现对应分录；
+2. 打开面板：自动进入单机模式（`/fw/fw.html`，本地引擎）；
+3. 开一局经营并刷新页面，进度应仍在（localStorage）；
 4. 从 cordis 配置移除本插件后重启，「商业模拟」不再出现。
 
 ## 9. 路线图
 
 **一个确定性模拟内核，多种表面**——DSH 插件 → Web/PWA → 微信小游戏 → 桌面端；
-内容包、模块 API、确定性回放与竞技排行。完整版见 [ROADMAP.md](./ROADMAP.md)（含不做清单）。
+内容包、模块 API、确定性回放与排行。完整版（含不做清单）见 [ROADMAP.md](./ROADMAP.md)。
 
 ## 10. 参与贡献
 
@@ -233,12 +182,10 @@ test/                                             23 项测试（零依赖）
 
 ## 11. 许可与商标
 
-- 插件桥接代码（仓库根的 `index.js` / `client.js` / `adviser.js` /
-  `native-runner.js`）：**MIT**，见 [LICENSE](./LICENSE)。
+- 插件桥接代码（仓库根的 `index.js` / `client.js`）：**MIT**，见 [LICENSE](./LICENSE)。
 - 随包前端 `browser/`（游戏前端）：**AGPL-3.0**，见
   [browser/LICENSE](./browser/LICENSE)；其中 `fw-three.min.js` 上游为 MIT。
   来源快照、衍生链与改动清单见 [browser/PROVENANCE.md](./browser/PROVENANCE.md)。
 - **商标**：`Founder's Way`、其 logo 与导师角色 "Doc" 是 Felipe Callejas 的商标，
   **不受 AGPL 覆盖**；上游要求衍生分支使用不同名称。因此本插件及随包前端以
   **Still in Business / 活过第一年** 之名发布，与上游品牌无关联。
-- 游戏服务端是独立项目，其许可与商标不属于本插件仓库。

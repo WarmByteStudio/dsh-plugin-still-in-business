@@ -31,15 +31,13 @@ test('服务端插件导出名与 cordis insert id 一致，客户端模块 id �
   assert.match(client, /api\/still-in-business\/panel\/config/, '面板地址必须取自服务端配置端点，不得自行拼接');
 });
 
-test('files 清单与 engines 声明真实且与代码一致', async () => {
+test('files 清单与 engines 声明真实且与代码一致', () => {
   for (const file of pkg.files) {
     assert.ok(existsSync(fileURLToPath(new URL(file, root))), `files 缺文件：${file}`);
   }
   assert.ok(pkg.files.includes('browser'), 'files 必须包含随包前端目录 browser/');
   assert.equal(pkg.engines?.node, '>=24', '必须声明 Node >= 24');
-  const {DSH_VERSION} = await import('../native-runner.js');
-  assert.match(DSH_VERSION, /^\d+\.\d+\.\d+-rc\.\d+$/, 'native-runner 必须导出一个钉住的 DSH 引擎版本');
-  assert.equal(pkg.engines?.dsh, DSH_VERSION, 'engines.dsh 必须与 native-runner 导出的 DSH_VERSION 一致');
+  assert.match(pkg.engines?.dsh ?? '', /^\d+\.\d+\.\d+-rc\.\d+$/, '必须声明钉住的 DSH 引擎版本');
 });
 
 test('随包前端：入口页引用相对路径，资产齐全，且与 index.js 白名单一致', async () => {
@@ -50,7 +48,7 @@ test('随包前端：入口页引用相对路径，资产齐全，且与 index.j
     assert.ok(!ref.startsWith('/'), '资产引用必须是相对路径（随 /fw 前缀挂载）：' + ref);
     assert.ok(existsSync(fileURLToPath(new URL('browser/' + ref, root))), 'browser/ 缺少被引用资产：' + ref);
   }
-  for (const required of ['fw-shell.css', 'fw-server-state.js', 'fw-three.min.js']) {
+  for (const required of ['fw-shell.css', 'fw-three.min.js']) {
     assert.ok(refs.includes(required), '入口页缺少关键资产：' + required);
   }
   // index.js 的分发白名单必须覆盖入口页引用的每个文件（白名单外 404 是安全边界）。
