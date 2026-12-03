@@ -1,12 +1,12 @@
-# dsh-plugin-hundred-futures
+# dsh-plugin-year-one
 
-[![CI](https://github.com/winston003/dsh-plugin-hundred-futures/actions/workflows/ci.yml/badge.svg)](https://github.com/winston003/dsh-plugin-hundred-futures/actions/workflows/ci.yml)
+[![CI](https://github.com/winston003/dsh-plugin-year-one/actions/workflows/ci.yml/badge.svg)](https://github.com/winston003/dsh-plugin-year-one/actions/workflows/ci.yml)
 
-**百未来（Hundred Futures）** 的 DSH 插件：**装上即玩的单机经营模拟**——游戏前端与本地引擎随包分发，进度存浏览器，不需要任何服务端；也可选连接游戏服务端进入服务端权威模式，此时插件承担「已认证的代理 + 幕僚桥」。
+**活过第一年（Year One）** 的 DSH 插件：**装上即玩的单机经营模拟**——游戏前端与本地引擎随包分发，进度存浏览器，不需要任何服务端；也可选连接游戏服务端进入服务端权威模式，此时插件承担「已认证的代理 + 幕僚桥」。
 
-**EN**: DSH plugin for **Hundred Futures (百未来)**, a business simulation game. Play standalone out of the box — the front end and local engine ship with the plugin, saves live in the browser. Optionally connect a game server for server-authoritative play; the plugin then proxies actions, state and adviser artifacts, and never owns the economy.
+**EN**: DSH plugin for **Year One (活过第一年)**, a business simulation game. Play standalone out of the box — the front end and local engine ship with the plugin, saves live in the browser. Optionally connect a game server for server-authoritative play; the plugin then proxies actions, state and adviser artifacts, and never owns the economy.
 
-> 品牌说明：本游戏基于 [tobeficv/founders-way](https://github.com/tobeficv/founders-way)（AGPL-3.0）的衍生分支，按上游 [TRADEMARKS.md](https://github.com/tobeficv/founders-way/blob/main/TRADEMARKS.md) 的政策（"Forks must use a different name"）更名为 **Hundred Futures / 百未来**。详见下文「许可与商标」。
+> 品牌说明：本游戏基于 [tobeficv/founders-way](https://github.com/tobeficv/founders-way)（AGPL-3.0）的衍生分支，按上游 [TRADEMARKS.md](https://github.com/tobeficv/founders-way/blob/main/TRADEMARKS.md) 的政策（"Forks must use a different name"）更名为 **Year One / 活过第一年**。详见下文「许可与商标」。
 
 | | |
 | :--- | :--- |
@@ -21,7 +21,7 @@
 
 ## 1. 它是什么
 
-百未来（Hundred Futures）是一个经营模拟游戏：经营一家公司，在现金、租约、订单与
+活过第一年（Year One）是一个经营模拟游戏：经营一家公司，在现金、租约、订单与
 客户交付之间做取舍。插件有两种运行模式：
 
 | | 单机模式（默认） | 服务端模式（可选） |
@@ -72,15 +72,15 @@ DSH 控制台
 ## 4. 安装
 
 ```sh
-dsh plugin add https://github.com/winston003/dsh-plugin-hundred-futures
+dsh plugin add https://github.com/winston003/dsh-plugin-year-one
 ```
 
 或手动安装本地目录，并在宿主配置里加一段 `cordis.patch.yml`：
 
 ```yaml
 - insert:
-    - id: hundred-futures
-      name: dsh-plugin-hundred-futures
+    - id: year-one
+      name: dsh-plugin-year-one
 ```
 
 **装完需要重启宿主**——插件在 `apply()` 阶段注册路由与面板，不是热加载。
@@ -106,9 +106,9 @@ dsh plugin add https://github.com/winston003/dsh-plugin-hundred-futures
 
 ```sh
 # 内联 JSON
-HUNDRED_FUTURES_CONFIG='{"disabledFeatures":["ideaLab","scout"],"disabledModules":["pitch","log"]}'
+YEAR_ONE_CONFIG='{"disabledFeatures":["ideaLab","scout"],"disabledModules":["pitch","log"]}'
 # 或配置文件
-HUNDRED_FUTURES_CONFIG_FILE=/path/to/config.json
+YEAR_ONE_CONFIG_FILE=/path/to/config.json
 ```
 
 | 键 | 可选值 | 屏蔽什么 |
@@ -171,5 +171,5 @@ HUNDRED_FUTURES_CONFIG_FILE=/path/to/config.json
   来源快照、衍生链与改动清单见 [browser/PROVENANCE.md](./browser/PROVENANCE.md)。
 - **商标**：`Founder's Way`、其 logo 与导师角色 "Doc" 是 Felipe Callejas 的商标，
   **不受 AGPL 覆盖**；上游要求衍生分支使用不同名称。因此本插件及随包前端以
-  **Hundred Futures / 百未来** 之名发布，与上游品牌无关联。
+  **Year One / 活过第一年** 之名发布，与上游品牌无关联。
 - 游戏服务端是独立项目，其许可与商标不属于本插件仓库。

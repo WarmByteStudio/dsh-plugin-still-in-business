@@ -28,7 +28,7 @@ const FW_MODEL = (() => {
     'saas-baseline': Object.freeze({
       id: 'saas-baseline',
       title: '软件创业',
-      tagline: '从车库到总部：用产品、客户和现金跑完一个经营季。',
+      tagline: '一家车库公司的 365 天：用产品、客户和现金，活过第一年。',
       industry: 'saas',
       capabilities: Object.freeze([
         'company', 'cash', 'communication', 'premises', 'sales',
@@ -155,7 +155,7 @@ const FW_MODEL = (() => {
     if (scope === document) {
       const tagline = document.querySelector('#title .ttag');
       if (tagline && active.tagline) tagline.textContent = active.tagline;
-      document.title = active.title + " · Hundred Futures";
+      document.title = active.title + " · Year One";
     }
   }
 

@@ -246,12 +246,12 @@ test('standalone mode: the bundled front end is served with a strict whitelist a
   assert.match(featuresText, /FW_FEATURES/);
 });
 
-test('deployment config: HUNDRED_FUTURES_CONFIG reaches the generated features file', async t => {
-  const saved = process.env.HUNDRED_FUTURES_CONFIG;
-  process.env.HUNDRED_FUTURES_CONFIG = '{"disabledFeatures":["ideaLab","scout"],"disabledModules":["pitch"]}'; 
+test('deployment config: YEAR_ONE_CONFIG reaches the generated features file', async t => {
+  const saved = process.env.YEAR_ONE_CONFIG;
+  process.env.YEAR_ONE_CONFIG = '{"disabledFeatures":["ideaLab","scout"],"disabledModules":["pitch"]}'; 
   t.after(() => {
-    if (saved === undefined) delete process.env.HUNDRED_FUTURES_CONFIG;
-    else process.env.HUNDRED_FUTURES_CONFIG = saved;
+    if (saved === undefined) delete process.env.YEAR_ONE_CONFIG;
+    else process.env.YEAR_ONE_CONFIG = saved;
   });
   const { promise: hostPromise, routes } = hostWithRoutes(t);
   const host = await hostPromise;

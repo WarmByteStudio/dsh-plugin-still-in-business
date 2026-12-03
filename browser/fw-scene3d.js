@@ -465,7 +465,7 @@ function buildWorld(st) {
   const right = wallGroup(() => camera.position.x > W);
   box(right, T, H, D, wallC, W + T / 2, 0, D / 2); box(right, T + .04, .12, D - .1, TRIM, W + T / 2, H, D / 2);
   const sceneView = typeof FWUI !== 'undefined' ? FWUI.scene() : null;
-  const signC = style.sign || '#2f7de1', label = (sceneView ? sceneView.isLiveWorld(st) : st === S) ? (st.name || (sceneView ? sceneView.brand : tr("Hundred Futures"))) : tr("Hundred Futures");
+  const signC = style.sign || '#2f7de1', label = (sceneView ? sceneView.isLiveWorld(st) : st === S) ? (st.name || (sceneView ? sceneView.brand : tr("Year One"))) : tr("Year One");
   if (signC !== 'none' && label) {   // the company name on the wall
     const sw = Math.min(D * .62, 6.5), sh = sw / 4.6;
     const t = canvasTex(460, 100, (g2, w, h) => {

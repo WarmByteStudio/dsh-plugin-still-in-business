@@ -508,7 +508,7 @@ function memoMarkdown() {
   if (s) t += `## Stress test (${s.months} months, ${s.runs} worlds)\n\n- Survival: ${pct(s.survival)}\n- MRR P10 / median / P90: ${money(s.p10)} / ${money(s.p50)} / ${money(s.p90)}\n- What must be true: ${s.tornado.map(x => ASSUME[x.k].n).join(', ')}\n\n`;
   t += `## Founder decisions\n\n` + decisions().map(([a, b]) => `- ${a}: ${b}`).join('\n') + '\n\n';
   const ls = Object.keys(id.lessons); if (ls.length) t += `## Lessons\n\n` + ls.map(l => `- ${LESSONS[l][0]}: ${LESSONS[l][1]}`).join('\n') + '\n\n';
-  t += `## Simulated metrics (day ${S.day})\n\n- MRR ${V.mrr} · ${V.cust} customers · satisfaction ${V.sat} · team ${V.team} · valuation ${V.val}\n\n_Simulated in Hundred Futures (${PRESET_LABEL[S.preset]}). Simulated results are not real results and this is not an investment offer._\n`;
+  t += `## Simulated metrics (day ${S.day})\n\n- MRR ${V.mrr} · ${V.cust} customers · satisfaction ${V.sat} · team ${V.team} · valuation ${V.val}\n\n_Simulated in Year One (${PRESET_LABEL[S.preset]}). Simulated results are not real results and this is not an investment offer._\n`;
   return t;
 }
 function copyMemo() {
@@ -763,7 +763,7 @@ function drawCard(q) {   // 1200×630: the size social networks use for link pre
   const c = document.createElement('canvas'); c.width = 1200; c.height = 630;
   const x = c.getContext('2d'), n = Math.round(q.s.black * 100), col = n >= 60 ? '#3fbf7f' : n >= 30 ? '#f0b53c' : '#e0573f';
   const g = x.createLinearGradient(0, 0, 1200, 630); g.addColorStop(0, '#16213d'); g.addColorStop(1, '#25335a'); x.fillStyle = g; x.fillRect(0, 0, 1200, 630);
-  x.fillStyle = '#f0b53c'; x.font = "700 30px 'Pixelify Sans', monospace"; x.fillText(tr("HUNDRED FUTURES"), 64, 82);
+  x.fillStyle = '#f0b53c'; x.font = "700 30px 'Pixelify Sans', monospace"; x.fillText(tr("YEAR ONE"), 64, 82);
   x.fillStyle = '#fff'; x.font = '800 38px Nunito, sans-serif';
   wrapLines(x, '“' + q.idea + '”', 620, 3).forEach((l, i) => x.fillText(l, 64, 158 + i * 50));
   x.fillStyle = col; x.font = '900 150px Nunito, sans-serif'; x.fillText(String(n), 60, 445);
@@ -781,7 +781,7 @@ function drawCard(q) {   // 1200×630: the size social networks use for link pre
   return c;
 }
 async function shareCard(q) {
-  const blob = await new Promise(r => drawCard(q).toBlob(r, 'image/png')), file = new File([blob], 'hundred-futures-idea.png', { type: 'image/png' });
+  const blob = await new Promise(r => drawCard(q).toBlob(r, 'image/png')), file = new File([blob], 'year-one-idea.png', { type: 'image/png' });
   try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], text: quickText(q) }); return; } }
   catch (e) { if (e.name === 'AbortError') return; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; document.body.appendChild(a); a.click(); a.remove();
@@ -851,7 +851,7 @@ function deckMarkdown() {
     `# Team`, `- Founder: ${S.founder} · team: ${team || 'just the founder'}`, '',
     `# Financials & risks`, `- Burn: ${burn > 0 ? money(burn) + ' per day' : 'profitable'} · cash ${money(S.cash)}`, s ? `- Stress test (${s.months} months, ${s.runs} worlds): ${pct(s.survival)} survival · median MRR ${money(s.p50)}` : '- Run a stress test in 📄 Memo.', s ? `- What must be true: ${s.tornado.slice(0, 3).map(t => A[t.k].n).join(', ')}` : '', '',
     `# The ask`, `- Raising ${money(ask)}: about 18 months of runway`, `- Use of funds: 60% team · 25% customer acquisition · 15% buffer`, '',
-    `_Built with Hundred Futures. Simulated figures are not real results; real data is marked as such._`].join('\n');
+    `_Built with Year One. Simulated figures are not real results; real data is marked as such._`].join('\n');
 }
 
 homebox.addEventListener('click', e => {

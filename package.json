@@ -1,14 +1,14 @@
 {
-  "name": "dsh-plugin-hundred-futures",
+  "name": "dsh-plugin-year-one",
   "version": "0.1.0",
-  "description": "百未来（Hundred Futures）的 DSH 插件：随包分发单机经营模拟（本地引擎 + 浏览器存档），可选连接游戏服务端进入服务端权威模式",
+  "description": "活过第一年（Year One）的 DSH 插件：随包分发单机经营模拟（本地引擎 + 浏览器存档），可选连接游戏服务端进入服务端权威模式",
   "license": "MIT",
   "type": "module",
   "author": "WarmByteStudio",
   "keywords": [
     "dsh-plugin",
     "deepseek-harness",
-    "hundred-futures",
+    "year-one",
     "business-simulation"
   ],
   "engines": {
@@ -35,7 +35,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/winston003/dsh-plugin-hundred-futures.git"
+    "url": "git+https://github.com/winston003/dsh-plugin-year-one.git"
   },
   "dsh": {
     "bundle": {

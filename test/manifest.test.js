@@ -21,7 +21,7 @@ test('dsh.bundle manifest 与 cordis.patch.yml 存在且互相一致', () => {
 test('服务端插件导出名与 cordis insert id 一致，客户端模块 id 与包名一致', async () => {
   const plugin = await import('../index.js');
   const insertId = /- insert:\s*\n\s*- id: ([\w-]+)/.exec(read('cordis.patch.yml'))?.[1];
-  assert.equal(insertId, 'hundred-futures');
+  assert.equal(insertId, 'year-one');
   assert.equal(plugin.name, insertId, 'index.js 的导出名必须等于 insert id');
   assert.ok(plugin.inject.includes('webServer'), '必须声明依赖宿主 webServer');
   assert.ok(plugin.inject.includes('connection'), '必须声明依赖宿主 connection');
@@ -68,14 +68,14 @@ test('部署裁剪配置解析：默认全量、非法输入 fail-open、合法�
   const none = resolveFrontConfig({});
   assert.deepEqual(none.config, { disabledFeatures: [], disabledModules: [] });
   assert.equal(none.error, undefined);
-  const ok = resolveFrontConfig({ HUNDRED_FUTURES_CONFIG: '{"disabledFeatures":["ideaLab"],"disabledModules":["pitch","log"]}' });
+  const ok = resolveFrontConfig({ YEAR_ONE_CONFIG: '{"disabledFeatures":["ideaLab"],"disabledModules":["pitch","log"]}' });
   assert.deepEqual(ok.config, { disabledFeatures: ['ideaLab'], disabledModules: ['pitch', 'log'] });
   for (const bad of ['not-json', '{"disabledFeatures":["nope"]}', '{"disabledModules":"log"}', '{"unknown":[]}']) {
-    const r = resolveFrontConfig({ HUNDRED_FUTURES_CONFIG: bad });
+    const r = resolveFrontConfig({ YEAR_ONE_CONFIG: bad });
     assert.ok(r.error, '非法配置应报错：' + bad);
     assert.deepEqual(r.config, { disabledFeatures: [], disabledModules: [] });
   }
-  const missing = resolveFrontConfig({ HUNDRED_FUTURES_CONFIG_FILE: '/nonexistent/fw.config.json' });
+  const missing = resolveFrontConfig({ YEAR_ONE_CONFIG_FILE: '/nonexistent/fw.config.json' });
   assert.equal(missing.error, 'CONFIG_FILE_UNREADABLE');
   assert.deepEqual(missing.config, { disabledFeatures: [], disabledModules: [] });
 });
