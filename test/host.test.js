@@ -174,8 +174,16 @@ test('SIB_PANEL_ORIGIN decouples browser iframe origin from internal SIB_SERVICE
   assert.equal(okRes.status, 200);
   assert.deepEqual(await okRes.json(), {ok: true, mode: 'server', panelUrl: 'http://127.0.0.1:47099/fw?server=1'});
 
-  // 非法 SIB_PANEL_ORIGIN（含路径或非 http/https 协议）必须 fail-closed 503，不可悄悄回落到内网地址。
-  for (const bad of ['javascript:alert(1)', 'https://evil.example/path', 'not-a-url']) {
+  // 0.1.1：网关挂载形态允许携带单段路径前缀（同 Host iframe 共享会话 Cookie 的前提）。
+  const prefixed = await mount('http://127.0.0.1:3199/bizsim');
+  const prefixedRes = await fetch(prefixed + '/panel/config', {headers: {Cookie: 'dsh=authenticated'}});
+  assert.equal(prefixedRes.status, 200);
+  assert.deepEqual(await prefixedRes.json(), {ok: true, mode: 'server', panelUrl: 'http://127.0.0.1:3199/bizsim/fw?server=1'});
+
+  // 非法 SIB_PANEL_ORIGIN 必须 fail-closed 503，不可悄悄回落到内网地址。
+  // 0.1.1 允许 origin + 单段 slug 前缀，所以非法样例是：非 http 协议、多段
+  // 路径、携带查询串、以及整体不可解析。
+  for (const bad of ['javascript:alert(1)', 'https://evil.example/a/b', 'http://host:3199/bizsim?q=1', 'not-a-url']) {
     const broken = await mount(bad);
     const badRes = await fetch(broken + '/panel/config', {headers: {Cookie: 'dsh=authenticated'}});
     assert.equal(badRes.status, 503, bad);

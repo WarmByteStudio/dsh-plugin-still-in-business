@@ -45,6 +45,30 @@ function serviceOrigin(value) {
   return null;
 }
 
+/**
+ * The browser-facing panel origin, optionally with ONE path prefix — the shape
+ * a trusted-app gateway mount produces (`http://console:3199/bizsim`). Same-host
+ * prefix mounting is what lets the panel iframe share the console's session
+ * cookie: a cross-host iframe never sends SameSite=Lax credentials, so the
+ * panel would bounce to the login page forever. The prefix is a deployment
+ * routing fact, not free-form text: a single lowercase slug segment, no
+ * trailing slash, no query, no credentials. Anything else stays closed — the
+ * panel must never guess.
+ */
+function panelMountOrigin(value) {
+  try {
+    const url = new URL(value);
+    if (!['http:', 'https:'].includes(url.protocol)) return null;
+    if (url.search || url.hash || url.username || url.password) return null;
+    const path = url.pathname.replace(/\/+$/, '');
+    if (path === '') return url.origin;
+    if (!/^\/[a-z0-9][a-z0-9-]*$/.test(path)) return null;
+    return url.origin + path;
+  } catch {
+    return null;
+  }
+}
+
 function rentalConfirmationUrl(value, host) {
   try {
     const url = new URL(value);
@@ -153,7 +177,9 @@ export function apply(ctx) {
   const origin = serviceOrigin(env.SIB_SERVICE_URL);
   const rawPanelOrigin = env.SIB_PANEL_ORIGIN;
   const panelConfigured = typeof rawPanelOrigin === 'string' && rawPanelOrigin.trim() !== '';
-  const panelOrigin = panelConfigured ? serviceOrigin(rawPanelOrigin.trim()) : origin;
+  // SIB_PANEL_ORIGIN may carry the gateway mount's single path prefix (0.1.1);
+  // fall back to SIB_SERVICE_URL's bare origin when unset.
+  const panelOrigin = panelConfigured ? panelMountOrigin(rawPanelOrigin.trim()) : origin;
   const token = env.SIB_INSTANCE_TOKEN;
   const confirmationAddress = env.SIB_RENTAL_CONFIRM_URL;
   const available = Boolean(origin) && /^[a-zA-Z0-9_-]{32,256}$/.test(token ?? '');
