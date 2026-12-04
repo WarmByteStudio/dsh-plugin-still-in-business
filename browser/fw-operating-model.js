@@ -27,23 +27,23 @@ const FW_MODEL = (() => {
   const SCENARIOS = Object.freeze({
     'saas-baseline': Object.freeze({
       id: 'saas-baseline',
-      title: '软件创业',
-      tagline: '一家车库公司的 365 天：用产品、客户和现金，活过第一年。',
+      title: 'Software startup',
+      tagline: 'From a garage to a headquarters downtown.',
       industry: 'saas',
       capabilities: Object.freeze([
         'company', 'cash', 'communication', 'premises', 'sales',
         'fulfillment', 'workforce', 'governance', 'time',
       ]),
       labels: Object.freeze({
-        cash: '现金', mrr: '月收入', customers: '客户', quality: '质量', valuation: '估值',
-        product: '产品', validate: '验证', market: '市场', finance: '财务', team: '团队',
-        hire: '招聘', office: '办公室', build: '布置', pitch: '备忘', log: '日志',
-        'win.product': '产品', 'win.validate': '验证实验', 'win.market': '市场营销',
-        'win.finance': '财务', 'win.team': '团队', 'win.hire': '招聘',
-        'win.build': '办公室', 'win.pitch': '经营备忘', 'win.log': '日志',
-        'win.person': '成员', 'win.flow': '现金流',
-        industryName: '软件与订阅服务',
-        offering: '产品版本',
+        cash: 'Cash', mrr: 'MRR', customers: 'Customers', quality: 'Quality', valuation: 'Valuation',
+        product: 'Product', validate: 'Validate', market: 'Market', finance: 'Finance', team: 'Team',
+        hire: 'Hire', office: 'Office', build: 'Build', pitch: 'Memo', log: 'Log',
+        'win.product': 'Product', 'win.validate': 'Validate experiment', 'win.market': 'Marketing',
+        'win.finance': 'Finance', 'win.team': 'Team', 'win.hire': 'Hiring',
+        'win.build': 'Build', 'win.pitch': 'Memo', 'win.log': 'Log',
+        'win.person': 'Members', 'win.flow': 'Cash flow',
+        industryName: 'Software & subscriptions',
+        offering: 'Product versions',
       }),
     }),
 
@@ -51,23 +51,23 @@ const FW_MODEL = (() => {
     // 能力与正式服务端模板保持一致，避免同一场景在 /fw 与 /play 出现不同的组织能力。
     'community-meal': Object.freeze({
       id: 'community-meal',
-      title: '社区助餐点',
-      tagline: '用一份每周菜单，服务周边居民并守住现金。',
+      title: 'Community meal',
+      tagline: 'A weekly menu for the neighbourhood, served while protecting cash.',
       industry: 'food',
       capabilities: Object.freeze([
         'company', 'cash', 'communication', 'premises', 'sales',
         'fulfillment', 'workforce', 'governance', 'time',
       ]),
       labels: Object.freeze({
-        cash: '现金', mrr: '月度营收', customers: '订餐居民', quality: '餐品质量', valuation: '经营估值',
-        product: '每周菜单', validate: '需求验证', market: '订餐与推广', finance: '收支',
-        team: '团队', hire: '招人', office: '取餐点', build: '布置', pitch: '经营说明', log: '经营日志',
-        'win.product': '每周菜单', 'win.validate': '需求验证', 'win.market': '订餐与推广',
-        'win.finance': '收支', 'win.team': '团队', 'win.hire': '招人',
-        'win.build': '取餐点', 'win.pitch': '经营说明', 'win.log': '经营日志',
-        'win.person': '成员', 'win.flow': '现金流水',
-        industryName: '社区助餐服务',
-        offering: '每周菜单',
+        cash: 'Cash', mrr: 'Monthly revenue', customers: 'Dining residents', quality: 'Meal quality', valuation: 'Valuation',
+        product: 'Weekly menu', validate: 'Demand validation', market: 'Orders & pickup', finance: 'Finances',
+        team: 'Team', hire: 'Hiring', office: 'Pickup point', build: 'Setup', pitch: 'Ops notes', log: 'Ops log',
+        'win.product': 'Weekly menu', 'win.validate': 'Demand validation', 'win.market': 'Orders & pickup',
+        'win.finance': 'Finances', 'win.team': 'Team', 'win.hire': 'Hiring',
+        'win.build': 'Setup', 'win.pitch': 'Ops notes', 'win.log': 'Ops log',
+        'win.person': 'Members', 'win.flow': 'Cash flow',
+        industryName: 'Community meal service',
+        offering: 'Weekly menus',
       }),
     }),
   });
@@ -172,11 +172,11 @@ const FW_MODEL = (() => {
     if (scope === document) {
       const copy = uiCopy();
       const tagline = document.querySelector('#title .ttag');
-      const nextTagline = typeof copy['title.tag'] === 'string' && copy['title.tag'] !== '' ? copy['title.tag'] : active.tagline;
+      const nextTagline = typeof copy['title.tag'] === 'string' && copy['title.tag'] !== '' ? copy['title.tag'] : (typeof tr === 'function' ? tr(active.tagline) : active.tagline);
       if (tagline && nextTagline && tagline.textContent !== nextTagline) tagline.textContent = nextTagline;
       const nextTitle = typeof copy['document.title'] === 'string' && copy['document.title'] !== ''
         ? copy['document.title']
-        : active.title + " · Still in Business";
+        : (typeof tr === 'function' ? tr(active.title) : active.title) + " · Still in Business";
       if (document.title !== nextTitle) document.title = nextTitle;
     }
   }
