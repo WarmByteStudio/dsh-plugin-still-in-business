@@ -39,6 +39,35 @@ tobeficv/founders-way          原版游戏（AGPL-3.0，© Felipe Callejas）
   3D 招牌与运镜字幕、分享模板、制作名单与 i18n 词典键值统一更名为
   **Still in Business / 活过第一年**——按上游 TRADEMARKS.md 政策
   （"Forks must use a different name"）执行；原版署名在制作名单中完整保留。
+- **表现层增厚（"让世界活起来"批次，2026-12-04）**：以下改动全部位于渲染/音频/文案等
+  开放圈，**不改动经济结算与存档格式**（新增运行时对象 `FWX` / `FW_MEM` 均不入档）：
+  - 角色姿态机（`fw-scene3d.js` `updateChar`）：士气/精力低落的垂头慢步、成单与发版的
+    欢呼小跳举手、离职围观者停手转头（`fw-sim-world.js` `lookYawAt`）；
+  - 创始人外出（`stepOut`/`stepBack` + `founderAway`）：跑验证测试时小人真的走出大门
+    （隐藏），归来播报结果；读档时状态一致（`fw-state.js` `startProject`）；
+  - 离职告别（`fire`）：按士气说告别词，周围同事冒反应 emoji；
+  - 合成音频扩展（`fw-sound.js`）：连击成交音（五声音阶升调）、前台门铃（VIP/入职）、
+    关门声、破产终止式（dirge）、Simlish 角色气泡微语调、办公室键盘环境音、雨天
+    低通白噪雨声（`ambienceTick`，随音乐定时器驱动）；
+  - 戏剧演出：事件弹窗情绪分级 `tone`（good/bad/crisis/choice → 色条 + 抖动 + 专属
+    音效，`fw-windows.js` + `fw-shell.css`）；破产"熄灯"演出（`lightsOut`/`darkTick`：
+    灯暗、屏幕熄灭、镜头推近、"现金烧光了"大字，随后才弹复盘，主循环无条件驱动）；
+  - 环境表现（`fw-scene3d.js` FX 层）：雨天雨线粒子（LineSegments，避开室内）+ 行人
+    打伞、鱼缸活鱼游动（不入合批）、咖啡机蒸汽、产出光点飞向白板、宕机当天屏幕
+    花屏闪红（`scrErr` 材质，`FWX.outageDay` 运行时标记）；高 gfx 档启用蒸汽与光点；
+  - HUD 微动效（`fw-hud-menus.js` + css）：顶栏现金/MRR/客户/估值数字涨跌脉冲、
+    现金续航 <30 天琥珀呼吸边框、现金为负红色脉冲（`flowTick` 判定）；
+  - 叙事层（`FW_MEM` 记忆环，由 `log()` 喂入）：员工闲聊 45% 概率聊最近 4 天真实事件
+    （`MEM_CHATS` 模板）、每月 30 天月度旁白（`monthlyNote`：MRR 变化 + 本月亮点/坎坷）、
+    人物卡"今日小记"（`personNote`）与 👀 Follow 跟随视角（`win:follow` + `followTick`，
+    拖动/滚轮取消）；
+  - i18n：上述新文案补充 31 条 zh 词典条目（含 `{}` 模板键），其余语言按既定策略回落英文。
+  - 修复批次（创始人外出状态机，2026-12-04 晚）：`layoutChanged` 与 `startMeeting`
+    此前会把外出跑测试的创始人拉回工位/拉进会议但不清 `hiddenOut` 标记，造成"名牌
+    悬空、椅子空"的隐身人；现 `layoutChanged` 跳过外出者、`startMeeting` 不再拉人、
+    `moveOffice` 重建后保持外出标记，并在 `Actor.update` 加自愈双保险（外出标记与
+    测试状态不一致时立即纠正，兜住一切未知路径）；`startTest` 出门时补告别气泡与
+    "创始人离开 N 天"的 toast。
 - 注释保留（**不改变任何运行行为**）：源码里仍能看到整理过程中留下的
   `Layer …` / `Phase …` / `[已删: …]` 等结构注释，本次未做注释级清洗（已知收尾项）。
   游戏机制文案（含 i18n 词典的游戏条目）未改动。

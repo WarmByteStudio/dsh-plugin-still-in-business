@@ -8,14 +8,14 @@ const EVENTS = [
     modal('🎪 Street fair this weekend', '<p>The neighborhood is holding a fair right outside. About twice as many people will walk by for 2 days.</p><p class="note">Stands are discounted for local businesses.</p>', [
       { t: `Rent a stand for 2 days (${money(c)})`, cost: c, f() { launchCampaign({ ch: 'booth', aud: 'local', tone: 'discount', head: 'Try it free today', name: 'Street fair stand', days: 2, perDay: c / 2 }); } },
       { t: 'Design my own campaign', f() { setTimeout(() => campaignStudio({ ch: 'promoters', aud: 'local' }), 60); } },
-      { t: 'Skip it', sec: true }]);
+      { t: 'Skip it', sec: true }], 'choice');
   } },
   { cond: () => S.customers > 10 && !streetEv(), run() {
     S.street = { k: 'rival', until: S.day + 5 }; worldDirty = true;
     post('A rival is giving away free samples outside {P} 👀', 'neg');
     modal('⚔️ Rival promoters outside', '<p>A competitor put promoters right outside your door. For 5 days they will take about 15% of your leads, unless you show up on the street too.</p>', [
       { t: 'Send our own promoters', f() { setTimeout(() => campaignStudio({ ch: 'promoters', aud: 'local', tone: 'proof' }), 60); } },
-      { t: 'Ignore them', sec: true }]);
+      { t: 'Ignore them', sec: true }], 'bad');
   } },
   { good: true, cond: () => S.office <= 2 && !streetEv(), run() {
     S.street = { k: 'foodtruck', until: S.day + 3 }; worldDirty = true;
@@ -30,78 +30,79 @@ const EVENTS = [
     const c = pick(mkActive().filter(x => MKCH[x.ch].street || x.ch === 'billboard'));
     S.buzz += 25; post(`Someone made a meme out of ${c.head ? '"' + esc(c.head) + '"' : "{P}'s sign"} 😂`, 'pos'); toast('📸 A photo of your campaign went viral: +25 buzz', 'good');
   } },
-  { good: true, cond: () => S.quality > 20, run() { S.buzz += 25; post('Has anyone else seen {P}? My whole feed is talking about it 🔥', 'pos'); modal('📱 Gone viral!', `<p>An influencer talked about ${esc(S.name)}. People are asking about you.</p><p class="note">Buzz +25</p>`, [{ t: 'Awesome' }]); } },
-  { good: true, cond: () => S.version >= 2, run() { S.buzz += 15; modal('📰 Press coverage', `<p>A business outlet wrote a story about ${esc(S.name)}.</p><p class="note">Buzz +15</p>`, [{ t: 'Post it on LinkedIn!' }]); } },
+  { good: true, cond: () => S.quality > 20, run() { S.buzz += 25; post('Has anyone else seen {P}? My whole feed is talking about it 🔥', 'pos'); modal('📱 Gone viral!', `<p>An influencer talked about ${esc(S.name)}. People are asking about you.</p><p class="note">Buzz +25</p>`, [{ t: 'Awesome' }], 'good'); } },
+  { good: true, cond: () => S.version >= 2, run() { S.buzz += 15; modal('📰 Press coverage', `<p>A business outlet wrote a story about ${esc(S.name)}.</p><p class="note">Buzz +15</p>`, [{ t: 'Post it on LinkedIn!' }], 'good'); } },
   { good: true, once: 'grant', cond: () => S.day > 7, run() {
     modal('🏛️ Innovation grant', `<p>A government innovation grant is open. They approve projects with product quality ≥ 35 (yours: ${Math.round(S.quality)}).</p>`, [
       { t: 'Apply', f() { if (S.quality >= 35) { S.cash += 199800; S.raised += 199800; celebrate('🏛️ Grant won!', '$30k, no equity given'); log('🏛️ Won a $30k grant.'); } else { toast('🏛️ Rejected: the product is too early.', 'bad'); S.once.grant = false; } } },
-      { t: 'Not now', sec: true, f() { S.once.grant = false; } }]);
+      { t: 'Not now', sec: true, f() { S.once.grant = false; } }], 'choice');
   } },
   { good: true, cond: () => true, run() {
     const c = 1200;
     modal('🎪 Startup fair', `<p>A booth costs ${money(c)}. It usually brings plenty of interested people.</p>`, [
       { t: `Go (${money(c)})`, cost: c, f() { S.cash -= c; const l = Math.round(rand(12, 30) * CFG().lead); S.pipeline += l; log(`🎪 The fair brought ${l} leads.`); } },
-      { t: 'Skip', sec: true }]);
+      { t: 'Skip', sec: true }], 'choice');
   } },
   { cond: () => S.customers > 20, run() {
     const c = Math.round(500 + S.customers * 3);
+    FWX.outageDay = S.day;   // 纯表现：今天工位屏幕花屏闪红
     post('Is {P} down for anyone else?? 😡', 'neg');
     modal('🔥 Outage!', '<p>Your customers can\'t use the service. Pay for emergency outside help?</p>', [
       { t: `Pay ${money(c)}`, cost: c, f() { S.cash -= c; } },
-      { t: 'Fix it ourselves (some customers leave)', sec: true, f() { const l = Math.round(S.customers * .06 * CFG().churn); S.customers -= l; S.coverage *= .8; log(`🔥 The outage cost ${l} customers.`); } }]);
+      { t: 'Fix it ourselves (some customers leave)', sec: true, f() { const l = Math.round(S.customers * .06 * CFG().churn); S.customers -= l; S.coverage *= .8; log(`🔥 The outage cost ${l} customers.`); } }], 'crisis');
   } },
   { cond: () => employees().length > 0, run() {
     const e = pick(employees()), up = Math.round(e.salary * .15 / 10) * 10;
     modal(`🙋 ${esc(e.name)} asks for a raise`, `<p>${esc(e.name)} (${roleName(e.role)}) wants ${money(up)} more per month.</p>`, [
       { t: `Accept (+${money(up)}/mo)`, f() { e.salary += up; e.morale = Math.min(100, e.morale + 30); } },
-      { t: 'Decline', sec: true, f() { e.morale -= 30; } }]);
+      { t: 'Decline', sec: true, f() { e.morale -= 30; } }], 'choice');
   } },
   { cond: () => S.customers > 50, run() {
     const c = 2400;
     modal('⚔️ A competitor appears', '<p>Another company launched something similar, and cheaper.</p>', [
       { t: `Fight back with a campaign (${money(c)})`, cost: c, f() { S.cash -= c; S.buzz += 15; } },
-      { t: 'Ignore it (−buzz, some customers leave)', sec: true, f() { S.buzz = Math.max(0, S.buzz - 25); S.customers = Math.round(S.customers * (1 - .05 * CFG().churn)); } }]);
+      { t: 'Ignore it (−buzz, some customers leave)', sec: true, f() { S.buzz = Math.max(0, S.buzz - 25); S.customers = Math.round(S.customers * (1 - .05 * CFG().churn)); } }], 'bad');
   } },
   { cond: () => S.staff.some(e => e.role === 'dev'), run() {
     modal('🌙 Weekend hackathon', '<p>The team offers to work all weekend to push the product forward.</p>', [
       { t: "Let's go! (+progress, −morale)", f() { S.devProg += verCost() * .4; S.staff.forEach(e => e.morale -= 15); checkRelease(null); } },
-      { t: 'Rest instead (+morale)', sec: true, f() { S.staff.forEach(e => e.morale = Math.min(100, e.morale + 10)); } }]);
+      { t: 'Rest instead (+morale)', sec: true, f() { S.staff.forEach(e => e.morale = Math.min(100, e.morale + 10)); } }], 'choice');
   } },
   { good: true, cond: () => S.quality >= 50 && S.customers > 80, run() {
     const v = Math.round(S.price * 150);
     modal('🏢 Enterprise deal', `<p>A large company offers a ${money(v)} contract, but demands special attention: the team will be exhausted today.</p>`, [
       { t: `Sign (+${money(v)})`, f() { S.cash += v * netFactor(); S.staff.forEach(e => e.energy = 10); } },
-      { t: "We can't right now", sec: true }]);
+      { t: "We can't right now", sec: true }], 'good');
   } },
   { cond: () => employees().some(e => e.skill >= 4), run() {
     const e = pick(employees().filter(e => e.skill >= 4)), up = Math.round(e.salary * .25 / 10) * 10;
     modal(`🎣 Big Tech wants ${esc(e.name)}`, `<p>A big company offered ${esc(e.name)} (${'★'.repeat(e.skill)}) a higher salary.</p>`, [
       { t: `Counter-offer (+${money(up)}/mo)`, f() { e.salary += up; e.morale = 90; } },
-      { t: 'Let them go', sec: true, f() { log(`👋 ${esc(e.name)} left for another company.`); fire(e, true); } }]);
+      { t: 'Let them go', sec: true, f() { log(`👋 ${esc(e.name)} left for another company.`); fire(e, true); } }], 'crisis');
   } },
   // timed challenges: accept, then race the clock
   { good: true, arcade: true, cond: () => !S.challenge && S.customers >= 3, run() {
     const n = Math.max(3, Math.round(leadsPerDay() * conv() * .9 + 2)), r = Math.round((400 + n * S.price * 2) / 50) * 50;
     modal('⏱️ Rush deal', `<p>A distributor will pay a <b>${money(r)}</b> bonus if you sign <b>${n} new customers</b> before 6:00 PM today.</p><p class="note">Fail and word gets around: buzz −10.</p>`, [
       { t: 'Challenge accepted', f() { startChallenge({ k: 'rush', label: `Sign ${n} new customers today`, target: n, base: S.customers, endDay: S.day, reward: r }); } },
-      { t: 'Too risky', sec: true }]);
+      { t: 'Too risky', sec: true }], 'choice');
   } },
   { good: true, arcade: true, cond: () => !S.challenge && S.version >= 1 && S.staff.some(e => e.role === 'dev'), run() {
     const r = Math.round((1500 + mrr() * .3) / 50) * 50;
     modal('⏱️ Launch sprint', `<p>A big client will pay <b>${money(r)}</b> if <b>${I().ver(S.version + 1)}</b> ships within 3 days.</p><p class="note">Tip: tap the 💡 bubbles over your developers to speed things up.</p>`, [
       { t: "We'll ship it", f() { startChallenge({ k: 'sprint', label: `Launch ${I().ver(S.version + 1)}`, target: 1, base: S.version, endDay: S.day + 2, reward: r }); } },
-      { t: 'Not this time', sec: true }]);
+      { t: 'Not this time', sec: true }], 'choice');
   } },
   { arcade: true, cond: () => !S.challenge && S.quality > 15, run() {
     const q = Math.min(95, Math.round(S.quality + 6));
     modal('🎙️ Journalist visit', `<p>A tech journalist will review ${esc(S.name)} in 2 days. A product quality of <b>${q}+</b> gets you a glowing article.</p>`, [
       { t: 'Bring it on', f() { startChallenge({ k: 'press', label: `Quality ${q}+ for the review`, target: q, base: 0, endDay: S.day + 1, reward: 0, buzz: 30 }); } },
-      { t: 'Decline the interview', sec: true }]);
+      { t: 'Decline the interview', sec: true }], 'choice');
   } },
   { good: true, arcade: true, cond: () => S.day > 4 && !actors.some(a => a.emp.visitor), run() {
     const firm = pick(['Lighthouse Ventures', 'Northstar Capital', 'Blue Owl Partners', 'Andes Angels', 'Seedling Fund']);
     modal('🕴️ VIP visit', `<p>A partner from <b>${firm}</b> wants to see your office today. They will judge the space, the mood of the team and the product.</p><p class="note">A comfy office (🔨 Build) and a happy team make a good impression.</p>`, [
-      { t: 'Welcome them in', f() { startVisit(firm); } }]);
+      { t: 'Welcome them in', f() { startVisit(firm); } }], 'good');
   } },
 ];
 function randomEvent() {
@@ -233,6 +234,7 @@ function spawnPick() {
 }
 function collectPick(a) {
   const p = a.pick; if (!p || !S) return; a.pick = null; sfx('pick');
+  (a.fx = a.fx || {}).cele = 1;
   const vc = verCost();
   switch (p.role) {
     case 'dev': S.devProg += vc * .15; floatText(a, '+15% build', '#4f8ef7'); checkRelease(a); break;
@@ -292,13 +294,13 @@ function runAwards() {
   S.monthStart = { mrr: mrr() };
   if (won.length) celebrate(`🏆 ${won.length} award${won.length > 1 ? 's' : ''}!`, `+${money(won.length * prize)}`);
   log(`🏆 Startup Awards, month ${month}: ${won.length} won.`);
-  modal(`🏆 Startup Awards · month ${month}`, A.map(([ic, n, how, ok]) => `<div class="award ${ok ? 'won' : ''}"><span class="ai">${ok ? ic : '▫️'}</span><div><b>${n}</b>${ok ? `Won: +${money(prize)} and +6 buzz` : 'Next time: ' + how}</div></div>`).join(''), [{ t: won.length ? 'Collect the prizes' : 'We\'ll get them next month' }]);
+  modal(`🏆 Startup Awards · month ${month}`, A.map(([ic, n, how, ok]) => `<div class="award ${ok ? 'won' : ''}"><span class="ai">${ok ? ic : '▫️'}</span><div><b>${n}</b>${ok ? `Won: +${money(prize)} and +6 buzz` : 'Next time: ' + how}</div></div>`).join(''), [{ t: won.length ? 'Collect the prizes' : 'We\'ll get them next month' }], 'good');
 }
 
 // VIP visit: a visitor tours the office and rates it.
 function startVisit(firm) {
   const v = new Actor({ id: -1 - Math.floor(Math.random() * 1e6), name: 'VIP', visitor: true, firm, role: 'sales', skill: 5, energy: 100, morale: 100, skin: pick(SKINS), hair: pick(HAIRS), style: 'short' }, true);
-  actors.push(v); log(`🕴️ A partner from ${esc(firm)} came to visit.`);
+  actors.push(v); sfx('door'); log(`🕴️ A partner from ${esc(firm)} came to visit.`);
 }
 function finishVisit(a) {
   const decor = (officeMood() - 55) / 40, team = avgMorale() / 100, prod = S.quality / 100;
@@ -336,12 +338,42 @@ function hire(id) {
   c.desk = d; S.staff.push(c); act('hire', c.role + c.skill); S.candidates = S.candidates.filter(x => x !== c);
   actors.push(new Actor(c, true));
   log(`🧑‍💼 Hired <b>${esc(c.name)}</b> (${roleName(c.role)}, ${'★'.repeat(c.skill)}).`);
-  sfx('hire'); toast(`👋 ${esc(c.name)} joins the team`, 'good'); dirty = true; milestone(); save();
+  sfx('hire'); sfx('door'); toast(`👋 ${esc(c.name)} joins the team`, 'good'); dirty = true; milestone(); save();
+}
+// 面向某人的头部偏航（让围观者"转头看"）：返回相对当前朝向的夹角，钳制在 ±1 弧度
+function lookYawAt(a, o) {
+  if (!o) return 0;
+  const want = Math.atan2(o.x - a.x, o.y - a.y), cur = YAW[a.dir] || 0;
+  let d = want - cur; d = Math.atan2(Math.sin(d), Math.cos(d));
+  return clamp(d, -1, 1);
+}
+// 欢呼小跳：成交的人跳一下，发版时全办公室都跳（纯表现，不碰任何数值）
+function cheerActors(a, dur = 1.6) {
+  (a ? [a] : actors.filter(o => !o.gone && !o.emp.visitor && o.task !== 'leave')).forEach(o => {
+    o.fx = o.fx || {}; o.fx.cele = Math.max(o.fx.cele || 0, dur * rand(.8, 1.2));
+  });
+}
+// 创始人外出/归来（由验证测试的开始与结束驱动）
+function founderAway(out) {
+  const a = actors.find(x => x.emp.founder && !x.gone);
+  if (!a) return;
+  if (out && a.task !== 'out' && !a.hiddenOut) a.stepOut();
+  else if (!out && (a.task === 'out' || a.hiddenOut)) a.stepBack();
 }
 function fire(e, quiet) {
   S.staff = S.staff.filter(x => x !== e); act('fire', e.role + e.skill);
   (S.meetings || []).forEach(m => m.who = m.who.filter(id => id !== e.id));
-  const a = actors.find(a => a.emp === e); if (a) a.leave();
+  const a = actors.find(a => a.emp === e);
+  // 离职有告别，周围的同事会停下手里的事转头看（纯表现）
+  if (a && !a.gone) {
+    const bye = e.morale < 25 ? pick(["I'm done here.", "This isn't for me. 😞"]) : pick(['Time for a new chapter. 👋', 'Thanks for everything!', 'Keep shipping! 🚀']);
+    a.say(bye, 3);
+  }
+  if (a) actors.filter(o => o !== a && !o.gone && !o.emp.visitor && o.task !== 'leave' && Math.hypot(o.x - a.x, o.y - a.y) < 5).slice(0, 3).forEach(o => {
+    o.fx = o.fx || {}; o.fx.reactT = 2.2; o.fx.look = lookYawAt(o, a);
+    timers.push({ t: rand(.4, 1.1), f: () => o.say(pick(['😳', '😮', '😢', '😬']), 2, true) });
+  });
+  if (a) a.leave();
   if (selectedId === e.id) { selectedId = null; closeWin('person'); }
   if (!quiet) { log(`📤 Let <b>${esc(e.name)}</b> go.`); employees().forEach(o => o.morale -= 5); }
   dirty = true;
@@ -363,7 +395,15 @@ function rebuildSolid() {
 function deskSeat(id) { const f = seatFurn(id); return f && deskLike(f.k) ? seatsOf(f)[id % 10] || null : null; }
 function layoutChanged() {
   rebuildSolid(); assignDesks();
-  actors.forEach(a => { a.release(); if (a.task === 'leave') a.leave(); else if (a.emp.visitor) a.goVisit(); else a.goDesk(); });
+  // 外出跑测试的创始人不拉回工位：task/hideOut 保持，归来时 stepBack 会按新布局找座位
+  const outBusy = !!(S.busy && S.day < S.busy.until);
+  actors.forEach(a => {
+    a.release();
+    if (a.task === 'leave') a.leave();
+    else if (a.emp.visitor) a.goVisit();
+    else if (a.emp.founder && outBusy && (a.task === 'out' || a.hiddenOut)) { a.task = 'out'; a.hiddenOut = true; }
+    else a.goDesk();
+  });
   dirty = true; save();
 }
 function moveOffice() {
@@ -374,6 +414,8 @@ function moveOffice() {
   if (sold) { S.cash += sold; toast(`Walls stay behind and anything that didn't fit was sold: +${money(sold)}.`); }
   rebuildSolid(); assignDesks();
   clearChars(); actors = S.staff.map(e => new Actor(e, false));
+  // 搬家不召回外出跑测试的创始人：重建后保持"外出"标记（自愈逻辑也会兜底）
+  if (S.busy && S.day < S.busy.until) { const fa = actors.find(x => x.emp.founder); if (fa) { fa.task = 'out'; fa.hiddenOut = true; } }
   nightT = 2.2; ovText = `${N.ic} Welcome to the ${N.n}`;
   log(`🚚 Moved to the <b>${N.n}</b> (${money(cost)}).`);
   setTimeout(() => celebrate(`${N.ic} New office!`, `${N.n} · up to ${N.desks} desks`), 900);
@@ -408,7 +450,7 @@ class Actor {
     else { [this.x, this.y] = DOOR; this.dir = 'up'; this.goDesk(); }
   }
   get tx() { return Math.round(this.x); } get ty() { return Math.round(this.y); }
-  say(text, dur, emoji = false) { this.bubble = { text, t: dur, max: dur, emoji }; }
+  say(text, dur, emoji = false) { this.bubble = { text, t: dur, max: dur, emoji }; if (typeof simlishSFX === 'function') simlishSFX(this); }
   release() { if (this.poi) { this.poi.busy = null; this.poi = null; } }
   walkTo(x, y) {
     const p = bfs(this.tx, this.ty, (i, j) => i === x && j === y);
@@ -448,16 +490,30 @@ class Actor {
     if (!t || !this.walkTo(...t.tile)) this.state = 'idle';
   }
   leave() { this.release(); this.task = 'leave'; if (!this.walkTo(...DOOR)) this.gone = true; }
+  // 创始人外出跑测试：人真的走出大门（纯表现，工作产出停摆逻辑仍由 founderBusy 决定）
+  stepOut() { this.release(); this.task = 'out'; if (!this.walkTo(...DOOR)) { this.task = 'out'; this.hiddenOut = true; } }
+  stepBack() {
+    this.hiddenOut = false; this.task = 'desk'; [this.x, this.y] = DOOR; this.dir = 'up';
+    this.say(pick(['📋 Results are in!', 'Back from the field 🔬']), 2.5); this.goDesk();
+  }
   arrive() {
     this.state = 'idle'; this.path = [];
     if (this.task === 'desk') { const s = deskSeat(this.emp.desk); if (s) this.dir = s.face; }
     else if (this.task === 'break') { this.dir = this.poi.face; this.say(this.poi.emo, 2.5, true); }
     else if (this.task === 'visit') this.say(pick(['🧐', '📝', '👀', '🤔', '👌']), 2, true);
     else if (this.task === 'meet') { this.dir = this.meetFace; this.say(pick(['🗓️', '👋', '☕']), 1.8, true); }
-    else if (this.task === 'leave') this.gone = true;
+    else if (this.task === 'out') this.hiddenOut = true;
+    else if (this.task === 'leave') { this.gone = true; sfx('thud'); }
   }
   update(dt, h) {
     const e = this.emp;
+    // 自愈双保险：创始人"外出"状态与测试状态不一致时立即纠正。
+    // 兜住换办公室重建、读档、寻路失败、未来任何漏掉 founderAway() 的路径。
+    if (e.founder && !this.gone) {
+      const busy = !!(S.busy && S.day < S.busy.until);
+      if (busy && this.task !== 'out') { this.hiddenOut = false; this.stepOut(); }
+      else if (!busy && (this.task === 'out' || this.hiddenOut)) this.stepBack();
+    }
     if (this.bubble && (this.bubble.t -= dt) <= 0) this.bubble = null;
     if (this.pick && (this.pick.t -= dt) <= 0) this.pick = null;
     if (this.state === 'walking') { if (!e.visitor) e.energy = Math.max(0, e.energy - 4 * h); return this.move(dt); }
@@ -513,6 +569,7 @@ class Actor {
   status() {
     const e = this.emp;
     if (e.visitor) return '🕴️ Touring the office';
+    if (this.task === 'out') return S.busy ? S.busy.label : '🔬 Out of the office';
     if (this.task === 'leave') return '🚪 Leaving';
     if (this.task === 'nodesk') return '🪑 No desk: place one with 🔨 Build';
     if (this.task === 'meet') return this.state === 'walking' ? '🚶 Going to a meeting' : '🗓️ In a meeting';
@@ -531,11 +588,20 @@ const CHATS = [
   ['What if we pivot?', 'Not again…'], ['A customer left us 5 stars', 'Nice! ⭐'], ['I need a vacation', 'After the launch 😅'],
   ['How\'s it going, {B}?', 'Good, learning a lot.'], ['We closed the month in the green', 'Finally! 💚'],
 ];
+// 记忆闲聊：聊最近 4 天真实发生过的事（条目来自 log() 喂的记忆环，纯文案）
+const MEM_CHATS = [
+  ['Have you heard? {}', 'No way! 😮'],
+  ['Did you see {}?', 'Tell me everything!'],
+  ['Still thinking about {}', 'What a week 😅'],
+];
 function chitchat(a) {
   const b = actors.find(o => o !== a && !o.gone && !o.emp.visitor && o.state === 'idle' && (o.task === 'break' || o.task === 'wander') && Math.hypot(o.x - a.x, o.y - a.y) < 4.5);
   if (!b || Math.random() < .35) return;
   b.chatT = 8;
-  const lines = pick(CHATS).map(l => l.replace('{B}', b.emp.name).replace('{F}', S.founder));
+  const mem = FW_MEM.ring.filter(m => m.d > S.day - 4);
+  const lines = mem.length && Math.random() < .45
+    ? pick(MEM_CHATS).map(l => l.replace('{}', (s => s.length > 48 ? s.slice(0, 46).trimEnd() + '…' : s)(pick(mem).t)))
+    : pick(CHATS).map(l => l.replace('{B}', b.emp.name).replace('{F}', S.founder));
   lines.forEach((l, i) => timers.push({ t: i * 1.9, f: () => (i % 2 ? b : a).say(l, 2.2) }));
 }
 function floatText(a, text, color) { floats.push({ x: a.x + .5, z: a.y + .5, h: 1.6, text, color, t: 1.6 }); }

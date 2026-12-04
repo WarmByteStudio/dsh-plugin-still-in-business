@@ -284,10 +284,18 @@ function startTest(key) {
   if (T.founder && founderBusy()) return toast('You are already busy with another test.', 'bad');
   if (S.cash < c) return toast('Not enough cash.', 'bad');
   S.cash -= c; id.running.push({ id: key, end: S.day + T.days }); act('test', key);
-  if (T.founder) S.busy = { until: S.day + T.days, label: '🔬 ' + T.busy };
+  if (T.founder) {
+    S.busy = { until: S.day + T.days, label: '🔬 ' + T.busy };
+    if (typeof founderAway === 'function') founderAway(true);
+    // 让离开有解释：出门前冒一句告别，toast 注明离开几天
+    const fa = actors.find(x => x.emp.founder && !x.gone);
+    if (fa && !fa.hiddenOut) fa.say(pick([`Back in ${T.days} day${T.days > 1 ? 's' : ''}!`, `${T.busy} — wish me luck 🔬`]), 3.5);
+    log(`🚶 ${esc(S.founder)} left the office: ${T.busy.toLowerCase()}.`);
+    toast(`🔬 ${T.n} started · results on day ${S.day + T.days} · ${esc(S.founder)} is out for ${T.days} day${T.days > 1 ? 's' : ''}`);
+  } else toast(`🔬 ${T.n} started · results on day ${S.day + T.days}`);
   id.metrics.firstTest ??= S.day;
   log(`🔬 Started: ${T.n}${c ? ` (${money(c)})` : ''}. Results on day ${S.day + T.days}.`);
-  toast(`🔬 ${T.n} started · results on day ${S.day + T.days}`); sfx('pop'); dirty = true; save();
+  sfx('pop'); dirty = true; save();
 }
 function finishTest(key) {
   const T = TESTS[key], id = S.idea, before = {}, lines = [];
@@ -314,7 +322,7 @@ function ideaNewDay() {
   const id = S.idea; if (!id) return;
   id.running.filter(r => r.end <= S.day).forEach(r => finishTest(r.id));
   id.running = id.running.filter(r => r.end > S.day);
-  if (S.busy && S.day >= S.busy.until) S.busy = null;
+  if (S.busy && S.day >= S.busy.until) { S.busy = null; if (typeof founderAway === 'function') founderAway(false); }
   id.metrics.minCash = Math.min(id.metrics.minCash, S.cash);
   if (S.cash < 0) id.lessons.runway ??= S.day;
   if (S.day % 30 === 1 && id.season.amp > .15) {

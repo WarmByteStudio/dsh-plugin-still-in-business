@@ -2,11 +2,13 @@
 // =====================================================================
 // MODALS
 // =====================================================================
-function modal(title, html, buttons) { modalQ.push({ title, html, buttons }); if (modalQ.length === 1) showModal(); }
+// 弹窗支持情绪分级 tone：'good' | 'bad' | 'crisis' | 'choice'（色条 + 入场动效 + 专属音效）
+function modal(title, html, buttons, tone) { modalQ.push({ title, html, buttons, tone }); if (modalQ.length === 1) showModal(); }
 function showModal() {
   const m = modalQ[0], el = document.getElementById('modal');
-  if (!m) { el.hidden = true; return; }
+  if (!m) { el.hidden = true; if (typeof endDark === 'function') endDark(); return; }
   document.getElementById('mt').innerHTML = m.title; document.getElementById('mb').innerHTML = m.html;
+  el.querySelector('.box').dataset.tone = m.tone || '';
   const bx = document.getElementById('mbtns'); bx.innerHTML = '';
   m.buttons.forEach(b => {
     const btn = document.createElement('button'); btn.className = 'btn' + (b.sec ? ' sec' : ''); btn.textContent = b.t;
@@ -14,13 +16,15 @@ function showModal() {
     btn.onclick = () => { b.f && b.f(); modalQ.shift(); dirty = true; save(); showModal(); };
     bx.appendChild(btn);
   });
-  if (el.hidden) sfx('pop');
+  if (el.hidden) sfx(m.tone === 'good' ? 'good' : m.tone === 'bad' || m.tone === 'crisis' ? 'bad' : m.tone === 'choice' ? 'note' : 'pop');
   el.hidden = false;
 }
 function gameOver() {
   sfx('bad');
   if (S.trial && !S.trial.done) finishTrial(false, true);
-  modal('💸 Bankrupt', `<p>${esc(S.name)} ran out of cash. That's startups: most real companies die from running out of money, not out of ideas.</p><p class="note">You reached day ${S.day} with ${S.customers} customers.</p>`, [{ t: 'Back to menu', f: showHome }]);
+  const show = () => modal('💸 Bankrupt', `<p>${esc(S.name)} ran out of cash. That's startups: most real companies die from running out of money, not out of ideas.</p><p class="note">You reached day ${S.day} with ${S.customers} customers.</p>`, [{ t: 'Back to menu', f: showHome }], 'crisis');
+  // 破产先演一出"熄灯"：灯暗、屏幕熄灭、镜头推近，然后才弹复盘（3D 层缺席时直接弹）
+  if (typeof lightsOut === 'function') lightsOut(show); else show();
 }
 
 // =====================================================================

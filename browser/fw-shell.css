@@ -563,4 +563,20 @@
     #title{align-items:flex-end;background:linear-gradient(0deg,rgba(14,22,42,.88) 0%,rgba(14,22,42,.45) 62%,rgba(14,22,42,0) 100%)}
     .tpanel{width:100%}.tlogo{font-size:48px}.ttag{margin:6px 0 14px}.tb{padding:9px 14px;font-size:17px}
   }
+  /* ---------- 事件弹窗情绪分级（good / bad / crisis / choice） ---------- */
+  .box[data-tone]{border-top:6px solid var(--tone,var(--sky))}
+  .box[data-tone=good]{--tone:var(--good)}
+  .box[data-tone=bad],.box[data-tone=crisis]{--tone:var(--bad)}
+  .box[data-tone=choice]{--tone:var(--gold)}
+  .box[data-tone=crisis]{animation:pop .2s ease-out,shake .5s ease-out .12s}
+  @keyframes shake{0%,100%{transform:none}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+  /* ---------- 顶栏数字脉冲与现金告急呼吸 ---------- */
+  .stat b.tick-up{animation:tickup .85s ease-out}
+  .stat b.tick-down{animation:tickdn .85s ease-out}
+  @keyframes tickup{0%{color:var(--good);transform:scale(1.18)}100%{transform:none}}
+  @keyframes tickdn{0%{color:var(--bad);transform:scale(1.12)}100%{transform:none}}
+  .stat.runlow{animation:runlow 2.4s ease-in-out infinite}
+  @keyframes runlow{0%,100%{box-shadow:0 8px 28px var(--shadow)}50%{box-shadow:0 0 0 3px #e8962a66,0 8px 28px var(--shadow)}}
+  .stat.debt{animation:debtlow 1.5s ease-in-out infinite}
+  @keyframes debtlow{0%,100%{box-shadow:0 8px 28px var(--shadow)}50%{box-shadow:0 0 0 3px #d9533b77,0 8px 28px var(--shadow)}}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

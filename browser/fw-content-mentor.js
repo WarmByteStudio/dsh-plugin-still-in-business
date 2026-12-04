@@ -19,118 +19,118 @@ const IND_EVENTS = [
     modal('🔐 Security vulnerability', `<p>A researcher found a hole that could expose customer data. They ask for a <b>${money(c)}</b> bug bounty and want it fixed this week.</p>`, [
       { t: `Pay the bounty and fix it (${money(c)})`, cost: c, f() { S.cash -= c; S.buzz += 4; log('🔐 Paid a bug bounty and fixed a security hole.'); } },
       { t: 'Patch it quietly ourselves', sec: true, f() { S.devProg = Math.max(0, S.devProg - verCost() * .3);
-        if (Math.random() < .4) { const l = Math.round(S.customers * .1); S.customers -= l; S.buzz = Math.max(0, S.buzz - 15); post('Heard {P} leaked user data 😬', 'neg'); toast(`🔐 The leak went public: −${l} customers`, 'bad'); log(`🔐 Data leak: lost ${l} customers.`); } } }]);
+        if (Math.random() < .4) { const l = Math.round(S.customers * .1); S.customers -= l; S.buzz = Math.max(0, S.buzz - 15); post('Heard {P} leaked user data 😬', 'neg'); toast(`🔐 The leak went public: −${l} customers`, 'bad'); log(`🔐 Data leak: lost ${l} customers.`); } } }], 'crisis');
   } },
   { ind: 'saas', good: true, cond: () => S.quality >= 40, run() {
     S.buzz += 20; S.pipeline += Math.round(10 * CFG().lead); post('{P} is "App of the day"! Downloading 📲', 'pos');
-    modal('⭐ App of the day', `<p>The app store featured ${esc(S.name)} on its front page.</p><p class="note">Buzz +20 and a wave of new leads.</p>`, [{ t: 'Screenshot it!' }]);
+    modal('⭐ App of the day', `<p>The app store featured ${esc(S.name)} on its front page.</p><p class="note">Buzz +20 and a wave of new leads.</p>`, [{ t: 'Screenshot it!' }], 'good');
   } },
   { ind: 'saas', good: true, cond: () => S.version >= 2, run() {
     modal('🔌 Integration partner', `<p>A popular tool wants to integrate with ${esc(S.name)}. It takes a big chunk of developer time, but all their users would see you.</p>`, [
       { t: 'Build it (−35% build progress, +25 leads, +15 buzz)', f() { S.devProg = Math.max(0, S.devProg - verCost() * .35); S.pipeline += Math.round(25 * CFG().lead); S.buzz += 15; } },
-      { t: 'Stay focused on our roadmap', sec: true }]);
+      { t: 'Stay focused on our roadmap', sec: true }], 'choice');
   } },
   { ind: 'saas', cond: () => S.customers > 40, run() {
     const c = Math.round(S.customers * 6 / 10) * 10;
     modal('☁️ Cloud bill spike', `<p>Usage grew faster than planned and this month's server bill is <b>${money(c)}</b> over budget.</p>`, [
       { t: `Pay it (${money(c)})`, cost: c, f() { S.cash -= c; } },
-      { t: 'Optimize the code (−40% build progress)', sec: true, f() { S.devProg = Math.max(0, S.devProg - verCost() * .4); } }]);
+      { t: 'Optimize the code (−40% build progress)', sec: true, f() { S.devProg = Math.max(0, S.devProg - verCost() * .4); } }], 'bad');
   } },
   // online store
   { ind: 'ecommerce', good: true, cond: () => S.customers > 5 && S.version >= 1, run() {
     modal('🛍️ Black Friday', '<p>Everyone is shopping today. A 30% discount would bring a flood of orders but squeeze this month\'s margin.</p>', [
       { t: 'Run the sale', f() { const n = Math.max(2, Math.round(S.customers * .15 * CFG().conv)); S.customers += n; S.cash -= Math.round(n * S.price * .3); S.buzz += 12; log(`🛍️ Black Friday: +${n} customers.`); toast(`🛍️ +${n} customers from the sale`, 'good'); } },
-      { t: 'Keep full prices', sec: true, f() { S.pipeline += 6; } }]);
+      { t: 'Keep full prices', sec: true, f() { S.pipeline += 6; } }], 'good');
   } },
   { ind: 'ecommerce', cond: () => S.customers > 10, run() {
     const c = Math.round((300 + S.customers * 5) / 50) * 50;
     modal('🚚 Supplier delay', '<p>Your supplier is two weeks late and customers are waiting for their orders.</p>', [
       { t: `Pay for express air freight (${money(c)})`, cost: c, f() { S.cash -= c; } },
-      { t: 'Apologize and wait', sec: true, f() { S.coverage *= .7; S.sat = Math.max(0, S.sat - .1); post('Ordered from {P} two weeks ago. Still nothing 📦😤', 'neg'); } }]);
+      { t: 'Apologize and wait', sec: true, f() { S.coverage *= .7; S.sat = Math.max(0, S.sat - .1); post('Ordered from {P} two weeks ago. Still nothing 📦😤', 'neg'); } }], 'bad');
   } },
   { ind: 'ecommerce', good: true, cond: () => S.quality > 25, run() {
     const c = 1500;
     modal('📸 Unboxing video', `<p>A creator with 400k followers offers a sponsored unboxing of your products for <b>${money(c)}</b>.</p>`, [
       { t: `Sponsor it (${money(c)})`, cost: c, f() { S.cash -= c; S.buzz += 22 + S.quality / 5; post('That unboxing of {P} made me order one 😍', 'pos'); } },
-      { t: 'Pass', sec: true }]);
+      { t: 'Pass', sec: true }], 'choice');
   } },
   { ind: 'ecommerce', cond: () => S.customers > 25, run() {
     const c = Math.round(S.customers * S.price * .08 / 10) * 10;
     modal('↩️ Wave of returns', `<p>A batch arrived damaged and customers want refunds (<b>${money(c)}</b>).</p>`, [
       { t: `Refund everyone (${money(c)})`, cost: c, f() { S.cash -= c; S.sat = Math.min(1, S.sat + .03); } },
-      { t: 'Offer store credit only', sec: true, f() { const l = Math.round(S.customers * .05); S.customers -= l; post('{P} refused my refund. Never again 👎', 'neg'); } }]);
+      { t: 'Offer store credit only', sec: true, f() { const l = Math.round(S.customers * .05); S.customers -= l; post('{P} refused my refund. Never again 👎', 'neg'); } }], 'bad');
   } },
   // café
   { ind: 'food', cond: () => S.day > 3, run() {
     const c = 900 + S.office * 600;
     modal('🧑‍⚕️ Health inspection', `<p>An inspector shows up unannounced. The kitchen needs some fixes (<b>${money(c)}</b>) to pass with a top grade.</p>`, [
       { t: `Fix everything (${money(c)})`, cost: c, f() { S.cash -= c; S.buzz += 3; toast('🧑‍⚕️ Passed with an A', 'good'); } },
-      { t: 'Hope for the best', sec: true, f() { if (Math.random() < .5) { const l = Math.round(S.customers * .08); S.customers -= l; S.cash -= Math.round(mrr() / 15); toast(`🧑‍⚕️ Failed: closed 2 days, −${l} regulars`, 'bad'); log('🧑‍⚕️ Failed the health inspection.'); } else toast('🧑‍⚕️ Passed, barely', 'good'); } }]);
+      { t: 'Hope for the best', sec: true, f() { if (Math.random() < .5) { const l = Math.round(S.customers * .08); S.customers -= l; S.cash -= Math.round(mrr() / 15); toast(`🧑‍⚕️ Failed: closed 2 days, −${l} regulars`, 'bad'); log('🧑‍⚕️ Failed the health inspection.'); } else toast('🧑‍⚕️ Passed, barely', 'good'); } }], 'choice');
   } },
   { ind: 'food', good: true, cond: () => S.version >= 1, run() {
     const ok = S.quality >= 45;
     S.buzz = Math.max(0, S.buzz + (ok ? 25 : -8));
     post(ok ? 'Read the review of {P}. Booking a table this weekend 🍽️' : 'The critic was not kind to {P} 😬', ok ? 'pos' : 'neg');
-    modal('🍽️ Food critic', `<p>A well-known critic ate at ${esc(S.name)} yesterday without telling anyone. The verdict: <b>${ok ? '“A hidden gem.”' : '“Not there yet.”'}</b></p><p class="note">${ok ? 'Buzz +25' : 'Buzz −8. A better menu (quality 45+) earns better reviews.'}</p>`, [{ t: 'OK' }]);
+    modal('🍽️ Food critic', `<p>A well-known critic ate at ${esc(S.name)} yesterday without telling anyone. The verdict: <b>${ok ? '“A hidden gem.”' : '“Not there yet.”'}</b></p><p class="note">${ok ? 'Buzz +25' : 'Buzz −8. A better menu (quality 45+) earns better reviews.'}</p>`, [{ t: 'OK' }], ok ? 'good' : 'bad');
   } },
   { ind: 'food', good: true, cond: () => S.customers > 5, run() {
     modal('🛵 Delivery app', '<p>A delivery app wants to list you. More orders, but they keep a 25% commission on each one.</p>', [
       { t: 'Sign up (+30 leads, pay commission)', f() { S.pipeline += Math.round(30 * CFG().lead); S.cash -= Math.round(mrr() * .05); S.buzz += 8; S.once.delivery = true; } },
-      { t: 'Stay dine-in only', sec: true }]);
+      { t: 'Stay dine-in only', sec: true }], 'good');
   } },
   { ind: 'food', cond: () => S.once.delivery && S.customers > 15, run() {   // apps raise their cut once you depend on them
     const c = Math.round(mrr() * .04 / 10) * 10 + 100;
     modal('🛵 Delivery app raises its commission', `<p>The delivery app is raising its cut from 25% to 32%. That costs you about <b>${money(c)}</b> more each month.</p>`, [
       { t: `Accept it (−${money(c)})`, cost: c, f() { S.cash -= c; } },
       { t: 'Leave the app and push our own pickup orders', sec: true, f() { S.once.delivery = false; S.pipeline = Math.max(0, S.pipeline - Math.round(10 * CFG().lead)); S.buzz += 3; log('🛵 Left the delivery app.'); } },
-      { t: 'Negotiate (50% chance)', sec: true, f() { if (Math.random() < .5) toast('🛵 They kept your old rate', 'good'); else { S.once.delivery = false; S.buzz = Math.max(0, S.buzz - 6); toast('🛵 Talks failed: they delisted you', 'bad'); } } }]);
+      { t: 'Negotiate (50% chance)', sec: true, f() { if (Math.random() < .5) toast('🛵 They kept your old rate', 'good'); else { S.once.delivery = false; S.buzz = Math.max(0, S.buzz - 6); toast('🛵 Talks failed: they delisted you', 'bad'); } } }], 'bad');
   } },
   { ind: 'food', cond: () => S.staff.some(e => e.role === 'dev' && !e.founder), run() {
     const e = pick(S.staff.filter(e => e.role === 'dev' && !e.founder)), up = Math.round(e.salary * .2 / 50) * 50;
     modal(`👨‍🍳 ${esc(e.name)} got an offer`, `<p>A restaurant across the street offered ${esc(e.name)}, your ${roleName(e.role)}, <b>${money(up)}</b> more per month. Regulars come for their food.</p>`, [
       { t: `Match it (+${money(up)}/mo)`, f() { e.salary += up; e.morale = Math.min(100, e.morale + 10); } },
-      { t: 'Let them go', sec: true, f() { fire(e, true); S.sat = Math.max(0, S.sat - .05); S.devProg = Math.max(0, S.devProg - verCost() * .25); log(`👨‍🍳 ${esc(e.name)} left for a competitor.`); post('The food at {P} is not the same lately 🤔', 'neg'); } }]);
+      { t: 'Let them go', sec: true, f() { fire(e, true); S.sat = Math.max(0, S.sat - .05); S.devProg = Math.max(0, S.devProg - verCost() * .25); log(`👨‍🍳 ${esc(e.name)} left for a competitor.`); post('The food at {P} is not the same lately 🤔', 'neg'); } }], 'crisis');
   } },
   { ind: 'food', cond: () => S.day > 10, run() {
     const c = 1200 + S.office * 400;
     modal('☕ The espresso machine broke', `<p>Your main machine died in the middle of the morning rush. A repair technician can come today for <b>${money(c)}</b>.</p>`, [
       { t: `Repair it today (${money(c)})`, cost: c, f() { S.cash -= c; } },
-      { t: 'Use the backup machine for a while', sec: true, f() { S.sat = Math.max(0, S.sat - .06); S.coverage *= .85; post('Waited 20 minutes for a coffee at {P} ☕😩', 'neg'); } }]);
+      { t: 'Use the backup machine for a while', sec: true, f() { S.sat = Math.max(0, S.sat - .06); S.coverage *= .85; post('Waited 20 minutes for a coffee at {P} ☕😩', 'neg'); } }], 'bad');
   } },
   { ind: 'food', good: true, cond: () => S.customers > 8, run() {
     const c = 500;
     modal('🌡️ Heat wave', `<p>It's the hottest week of the year and nobody wants hot drinks. A cold menu (iced coffee, smoothies) would cost <b>${money(c)}</b> to set up.</p>`, [
       { t: `Launch a cold menu (${money(c)})`, cost: c, f() { S.cash -= c; S.buzz += 12; S.pipeline += Math.round(8 * CFG().lead); post('Iced coffee at {P} saved my week 🧊', 'pos'); } },
-      { t: 'Ride it out', sec: true, f() { S.cash -= Math.round(mrr() / 12); toast('🌡️ A slow week: fewer sales', 'bad'); } }]);
+      { t: 'Ride it out', sec: true, f() { S.cash -= Math.round(mrr() / 12); toast('🌡️ A slow week: fewer sales', 'bad'); } }], 'choice');
   } },
   { ind: 'food', cond: () => S.customers > 10, run() {
     const c = Math.round(mrr() * .12 / 10) * 10 + 200;
     modal('🥑 Ingredient prices spike', `<p>Your key ingredients got much more expensive this month (<b>${money(c)}</b> extra).</p>`, [
       { t: `Absorb it (${money(c)})`, cost: c, f() { S.cash -= c; } },
-      { t: 'Raise prices 10%', sec: true, f() { S.price = Math.round(S.price * 1.1); post('{P} got more expensive this week 🤨', 'neg'); dirty = true; } }]);
+      { t: 'Raise prices 10%', sec: true, f() { S.price = Math.round(S.price * 1.1); post('{P} got more expensive this week 🤨', 'neg'); dirty = true; } }], 'bad');
   } },
   // agency
   { ind: 'services', good: true, cond: () => S.version >= 1, run() {
     const c = 1500, p = clamp(S.quality / 100 + .1, .15, .85);
     modal('📄 Big tender', `<p>A large company opened a tender. Preparing a proposal costs <b>${money(c)}</b>. With your current quality you have about a <b>${pct(p)}</b> chance to win.</p>`, [
       { t: `Send a proposal (${money(c)})`, cost: c, f() { S.cash -= c; if (Math.random() < p) { S.customers += 2; celebrate('📄 Tender won!', '+2 big clients'); log('📄 Won a tender: +2 clients.'); } else toast('📄 Lost the tender to a bigger agency', 'bad'); } },
-      { t: 'Skip it', sec: true }]);
+      { t: 'Skip it', sec: true }], 'choice');
   } },
   { ind: 'services', good: true, cond: () => S.customers >= 3 && S.sat > .7, run() {
     newCustomer(null); S.buzz += 6;
-    modal('🤝 Referral', `<p>A happy client recommended ${esc(S.name)} to a partner company, and they just signed.</p><p class="note">+1 client. Happy clients bring more clients.</p>`, [{ t: 'Send a thank-you gift' }]);
+    modal('🤝 Referral', `<p>A happy client recommended ${esc(S.name)} to a partner company, and they just signed.</p><p class="note">+1 client. Happy clients bring more clients.</p>`, [{ t: 'Send a thank-you gift' }], 'good');
   } },
   { ind: 'services', cond: () => S.customers >= 4, run() {
     const v = Math.round(S.price * 1.5);
     modal('🐢 Late payment', `<p>A client is 60 days late on a <b>${money(v)}</b> invoice.</p>`, [
       { t: `Offer 10% off to get paid now (−${money(v * .1)})`, f() { S.cash -= v * .1; } },
-      { t: 'Chase them firmly', sec: true, f() { if (Math.random() < .6) toast('🐢 They paid in full', 'good'); else { S.cash -= v; S.customers--; toast(`🐢 They never paid (−${money(v)}) and left`, 'bad'); } } }]);
+      { t: 'Chase them firmly', sec: true, f() { if (Math.random() < .6) toast('🐢 They paid in full', 'good'); else { S.cash -= v; S.customers--; toast(`🐢 They never paid (−${money(v)}) and left`, 'bad'); } } }], 'bad');
   } },
   { ind: 'services', cond: () => employees().length > 0, run() {
     const e = pick(employees()), fee = Math.round(e.salary * 3 / 100) * 100;
     modal(`🎯 A client wants to hire ${esc(e.name)}`, `<p>Your biggest client loves ${esc(e.name)} and wants them in-house. They offer a <b>${money(fee)}</b> placement fee.</p>`, [
       { t: `Accept the fee (+${money(fee)})`, f() { S.cash += fee; log(`🎯 ${esc(e.name)} joined a client (+${money(fee)}).`); fire(e, true); } },
-      { t: 'Keep them (+morale)', sec: true, f() { e.morale = Math.min(100, e.morale + 15); } }]);
+      { t: 'Keep them (+morale)', sec: true, f() { e.morale = Math.min(100, e.morale + 15); } }], 'crisis');
   } },
 ];
 EVENTS.push(...IND_EVENTS);
@@ -215,6 +215,20 @@ function helpFor(k) { if (!mentorOn() || tutOn()) return; mentorShow(HELP[k](), 
 let tipT = 6;
 function tipCheck() {}
 
+// 月度旁白（每 30 天一次，由 endDay 调用）：用当月 MRR 与记忆环拼一段一针见血的复盘。
+// 结算归内核：这里只读 hist 与 FW_MEM，不改任何数值；句子走 i18n 模板（{} 槽位）。
+function monthlyNote() {
+  if (!mentorOn() || !S || S.over) return;
+  const h = S.hist, n = h.length, prev = n > 30 ? h[n - 31] : (h[0] || 0), now = mrr();
+  const mem = FW_MEM.ring.filter(m => m.d > S.day - 30);
+  const good = mem.find(m => /🚀|🏆|🎯|🦄|💼|⭐|📈/.test(m.t)), bad = mem.find(m => /🔥|😞|🌧️|🔒|quit|left/.test(m.t));
+  const head = tr(`Month ${Math.max(1, Math.round(S.day / 30))} recap: MRR ${money(prev)} → ${money(now)}.`);
+  const tail = good ? tr('Highlight of the month: {}').replace('{}', good.t)
+    : bad ? tr('Bumpy moment: {}').replace('{}', bad.t)
+    : tr('Nothing dramatic — a steady month.');
+  mentorShow(`📅 <b>${tr('Monthly note')}</b><br>${esc(head)}<br><span class="note">${esc(tail)}</span>`, { ttl: 36, label: tr('Mentor') });
+}
+
 // =====================================================================
 // TITLE SCREEN: a fully upgraded headquarters with its own busy crew behind the menu
 // =====================================================================
@@ -291,7 +305,7 @@ function renderTitle() {
   let items = FW_TITLE_SLOTS.visible(feat, state);
   // 远程运行时模式：continue/new/load/quick/scout 都是本地存档语义（进度在服务端），只留 回到经营/设置/指南。
   if (server) {
-    items = items.filter(e => e.id === 'resume' || e.id === 'settings' || e.id === 'howto');
+    items = items.filter(e => e.id === 'resume' || e.id === 'daily' || e.id === 'settings' || e.id === 'howto');   // Daily 纯客户端模拟，不碰账本，server 模式可玩
     tbtns.innerHTML = FW_TITLE_SLOTS.render(items, state)
       + '<p class="note">' + trHTML('☁️ Remote runtime mode — progress lives on the server. Client tools only (settings / how to play).') + '</p>';
     return;

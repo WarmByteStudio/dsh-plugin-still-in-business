@@ -262,6 +262,20 @@ function personDesk(deskBonus) {
   if (!deskBonus) return '<p class="note">No desk yet.</p>';
   return `${kvs('Productivity bonus', '+' + Math.round(deskBonus.eff * 100) + '%')}${kvs('Morale bonus', (deskBonus.mor >= 0 ? '+' : '') + deskBonus.mor)}${kvs('Nearby items', deskBonus.nearby || 'none')}${deskBonus.priv ? `<p class="note" style="color:var(--good)">🚪 <b>Private office</b>: extra focus and morale${deskBonus.isKeyPerson ? ' (key people love it)' : ''}.</p>` : ''}<p class="note">Put copiers, whiteboards and plants close to this desk with 🔨 Build.</p>`;
 }
+// 今日小记：从状态与日程拼一句这个人今天的注脚（叙事层，只读）
+function personNote(p) {
+  const a = actors.find(x => x.emp.id === p.id);
+  if (p.founder && typeof founderBusy === 'function' && founderBusy()) return S.busy ? S.busy.label : '🔬 Out of the office';
+  if (!a) return '';
+  if (a.task === 'out') return '🔬 Out running a test for the company';
+  if (p.morale < 25) return '😟 Feeling low — a break or a raise would help';
+  if (p.energy < 25) return '🥱 Running on fumes — needs a break soon';
+  if ((p.mtgMin || 0) > 90) return '🗓️ Spent most of the day in meetings';
+  if (p.focus === S.day) return '⚡ Fired up after today\'s stand-up';
+  if (a.task === 'meet' && a.state === 'idle') return '🗓️ In a meeting right now';
+  if (a.task === 'break') return '☕ Taking a breather';
+  return ['🎶 In the zone', '⌨️ Head down, shipping', '🙂 Good, steady day'][(p.id + S.day) % 3];
+}
 function rPerson() {
   const m = FWUI.winModel('person'), p = m && m.person;
   if (!p) return '<p class="note">Click someone in the office to see how they are doing.</p>';
@@ -270,8 +284,8 @@ function rPerson() {
     + sec('person:info', 'Job', p.founder ? `<label class="note" for="frole">Founder's role</label><select id="frole">${p.rolesList.map(r => `<option value="${r.key}" ${r.key === p.role ? 'selected' : ''}>${r.icon} ${r.label}</option>`).join('')}</select>`
       : kvs('Role', p.roleEmoji + ' ' + p.roleName) + kvs('Salary', money(p.salary) + '/mo'))
     + sec('person:desk', 'Workspace', personDesk(p.deskBonus))
-    + sec('person:mood', 'Mood', `${kv('Energy', 'E_' + p.id)}${bar('e_' + p.id, '#f2c94c')}${kv('Morale', 'M_' + p.id)}${bar('m_' + p.id, '#3fbf8a')}`)
-    + `<div class="acts"><button class="btn sec" data-act="locate" data-id="${p.id}">📍 Find</button><button class="btn sec" data-act="look" data-id="${p.id}">✏️ Look</button><button class="btn sec" data-act="desk" data-id="${p.id}">🪑 Desk</button>${p.founder ? '' : `<button class="btn sec" data-act="raise" data-id="${p.id}">💸 Raise +10%</button><button class="btn red" data-act="fire" data-id="${p.id}">Let go</button>`}</div>`;
+    + sec('person:mood', 'Mood', `${kv('Energy', 'E_' + p.id)}${bar('e_' + p.id, '#f2c94c')}${kv('Morale', 'M_' + p.id)}${bar('m_' + p.id, '#3fbf8a')}<p class="note" style="margin:2px 0 0">${esc(personNote(p))}</p>`)
+    + `<div class="acts"><button class="btn sec" data-act="locate" data-id="${p.id}">📍 Find</button><button class="btn sec" data-act="follow" data-id="${p.id}">👀 Follow</button><button class="btn sec" data-act="look" data-id="${p.id}">✏️ Look</button><button class="btn sec" data-act="desk" data-id="${p.id}">🪑 Desk</button>${p.founder ? '' : `<button class="btn sec" data-act="raise" data-id="${p.id}">💸 Raise +10%</button><button class="btn red" data-act="fire" data-id="${p.id}">Let go</button>`}</div>`;
 }
 
 function vals() {
@@ -348,6 +362,14 @@ function flowTick(hudView) {   // keep the chip under Cash and the open panel up
   const staffN = hv ? hv.staffCount : S.staff.length;
   const hasFlow = hv ? hv.hasFlowWin : !!wins.flow;
   if (a && f) { a.textContent = '+' + money(f.tin); b.textContent = '−' + money(f.tout); a.parentNode.classList.toggle('neg', f.net < 0); }
+  // 现金告急提示：净流出且撑不过 30 天 → 琥珀呼吸边框；现金为负 → 红色急促脉冲（纯表现）
+  const cashStat = a && a.closest ? a.closest('.stat') : null;
+  if (cashStat) {
+    const cashNum = hv ? hv.cash : S.cash;
+    const warn = f && f.net < 0 && cashNum > 0 && cashNum / -f.net < 30;
+    cashStat.classList.toggle('runlow', warn);
+    cashStat.classList.toggle('debt', cashNum < 0);
+  }
   if (hasFlow && f) { const sig = [f.tin, f.tout, ...f.out.map(x => x.v)].map(v => money(v)).join() + staffN; if (sig !== flowSig) { flowSig = sig; renderWin('flow'); } }
 }
 document.getElementById('flowChip').addEventListener('click', e => { e.stopPropagation(); openWin('flow'); });
@@ -401,7 +423,17 @@ function refresh() {
   const hud = typeof FWUI !== 'undefined' ? FWUI.hud() : null;
   if (!hud) return;
   const V = hud.vals, B = hud.bars;
-  document.querySelectorAll('[data-v]').forEach(el => { const v = V[el.dataset.v]; if (v !== undefined && el.dataset.raw !== String(v)) { el.dataset.raw = String(v); el.textContent = v; } });
+  document.querySelectorAll('[data-v]').forEach(el => {
+    const v = V[el.dataset.v]; if (v === undefined || el.dataset.raw === String(v)) return;
+    // 顶栏关键数字变动时给一个涨绿/跌红的缩放脉冲（纯 CSS 动画，不占渲染预算）
+    if (['cash', 'mrr', 'cust', 'val'].includes(el.dataset.v) && el.dataset.raw !== undefined) {
+      const num = s => { s = String(s); return parseFloat(s.replace(/[^\d.]/g, '')) * (s.includes('−') ? -1 : 1) || 0; };
+      const up = num(v) >= num(el.dataset.raw), cls = up ? 'tick-up' : 'tick-down';
+      el.classList.remove('tick-up', 'tick-down'); void el.offsetWidth; el.classList.add(cls);
+      setTimeout(() => el.classList.remove('tick-up', 'tick-down'), 850);
+    }
+    el.dataset.raw = String(v); el.textContent = v;
+  });
   document.querySelectorAll('[data-bar]').forEach(el => el.style.width = clamp(B[el.dataset.bar] || 0, 0, 100) + '%');
   document.querySelectorAll('[data-cost]').forEach(el => { if (!el.dataset.lock) el.disabled = hud.cash < +el.dataset.cost; });
   document.querySelectorAll('[data-v=lnet]').forEach(el => el.style.color = hud.lastNet >= 0 ? 'var(--good)' : 'var(--bad)');

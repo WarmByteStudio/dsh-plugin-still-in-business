@@ -68,7 +68,7 @@ function meetingTick(dt) {
 }
 function startMeeting(m, runKey) {
   S.mtgDone[runKey] = 1;
-  const people = actors.filter(a => !a.gone && !a.emp.visitor && a.task !== 'leave' && m.who.includes(a.emp.id) && a.task !== 'meet');
+  const people = actors.filter(a => !a.gone && !a.emp.visitor && a.task !== 'leave' && a.task !== 'out' && !(a.emp.founder && a.hiddenOut) && m.who.includes(a.emp.id) && a.task !== 'meet');   // 外出跑测试的创始人不参会
   if (people.length < 2) return;
   const tiles = meetingTiles(people.length);
   people.forEach((a, i) => a.goMeet(m, tiles[i]));
@@ -399,6 +399,7 @@ function frame(now) {
       const k = 1 - Math.exp(-real * 4); ['x', 'z', 'dist'].forEach(p => cam[p] += (cam.goal[p] - cam[p]) * k);
       if (Math.abs(cam.goal.x - cam.x) + Math.abs(cam.goal.z - cam.z) + Math.abs(cam.goal.dist - cam.dist) < .05) cam.goal = null;
     }
+    if (!tUp) followTick(real);   // 跟随视角在相机落位前微调目标
     if (tUp && ui.titleBg !== 'tower') cinemaTick(); else { applyCam(); cineLast = 0; }
     if (tUp) { const pt = innerHeight > innerWidth; camera.setViewOffset(innerWidth, innerHeight, pt ? 0 : -innerWidth * .17, pt ? innerHeight * .22 : 0, innerWidth, innerHeight); }   // keep the office clear of the title menu
     else if (camera.view && camera.view.enabled) camera.clearViewOffset();
@@ -406,15 +407,17 @@ function frame(now) {
     const iw = (build.on || ui.wallsDown) && !tUp ? .12 : 1;
     (dyn.iwalls || []).forEach(g => { g.scale.y += (iw - g.scale.y) * Math.min(1, real * 8); });
     dayLight(scMin, night);
+    darkTick(real);   // 破产熄灯演出：独立于 sim 推进，任何画面状态下都能走完
     drawBoard(); drawClock(scMin);
     chars.visible = !tUp; menuChars.visible = tUp;
     if (tUp) { crewTick(t, real); }
     dyn.grid.visible = build.on; dyn.doorMark.visible = build.on;
     dyn.leds.forEach(l => l.visible = Math.sin(t * 3) > 0);
+    const outage = S && !tUp && FWX.outageDay === S.day;   // 宕机当天：屏幕花屏闪红（纯表现）
     Object.entries(deskViz).forEach(([id, dv]) => {
-      const own = tUp ? crewDesk[id] : S && deskOwner(+id), on = own && own.state === 'idle' && own.task === 'desk';
-      dv.screen.material = on ? scrOn : scrOff;
-      dv.mug.visible = !!own; if (own) dv.mug.material.color.set(ROLES[own.emp.role].c);
+      const own = tUp ? crewDesk[id] : S && deskOwner(+id), on = own && own.state === 'idle' && own.task === 'desk' && !FWX.dark;
+      dv.screen.material = outage && Math.sin(t * 12) > 0 ? scrErr : on ? scrOn : scrOff;
+      dv.mug.visible = !!own && !FWX.dark; if (own) dv.mug.material.color.set(ROLES[own.emp.role].c);
     });
     Object.entries(dyn.balls).forEach(([fid, ball]) => {
       const ps = POIS.filter(p => p.fid === +fid), ok = p => p && p.busy && p.busy.state === 'idle' && p.busy.task === 'break';
@@ -424,7 +427,7 @@ function frame(now) {
         ball.position.set(x, .82 + Math.abs(Math.sin(k * Math.PI * 2)) * .4, z);
       } else ball.position.y = -5;
     });
-    if (S && !tUp) { syncChars(); actors.forEach(a => a.mesh && updateChar(a, t, real)); overlays(); streetTick(t, real); }
+    if (S && !tUp) { syncChars(); actors.forEach(a => a.mesh && updateChar(a, t, real)); overlays(); streetTick(t, real); fxTick(t, real); }
     if (street) street.g.visible = !tUp;
     // shadows refresh every other frame: about half the GPU work, invisible at 60 fps
     gl.shadowMap.autoUpdate = false; shadowTick = (shadowTick + 1) % 2; if (shadowTick === 0 || worldDirty) gl.shadowMap.needsUpdate = true;

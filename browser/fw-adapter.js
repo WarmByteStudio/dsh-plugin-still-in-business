@@ -293,6 +293,11 @@ const FWUI = (() => {
       const a = actors.find(x => x.emp.id === p.id);
       if (a) cam.goal = { x: a.x + .5, z: a.y + .5, dist: Math.min(cam.dist, 16) };
     },
+    'win:follow'(p) {
+      const a = actors.find(x => x.emp.id === p.id);
+      cam.follow = cam.follow === a ? null : (a || null);   // 再点一次取消跟随
+      if (cam.follow) cam.goal = { x: a.x + .5, z: a.y + .5, dist: Math.min(cam.dist, 15) };
+    },
     'win:hire'(p) { hire(p.id); save(); },
     'win:look'(p) { editLook(p.id); },
     'win:mtgnew'() { editMeeting(); },

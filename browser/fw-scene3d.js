@@ -83,7 +83,7 @@ const MENU_ST = (() => {
   return st;
 })();
 const scrOff = basic('#2a3140');
-let scrOn = null;
+let scrOn = null, scrErr = null;
 const TRIM = '#2f3347';
 // Small offices sit on a street; the neighborhood changes as the company grows.
 function tree(x, z, s = .9, y = 0) { cyl(world, .14 * s, .9 * s, '#7a5233', x, y, z); box(world, 1.3 * s, 1 * s, 1.3 * s, '#3f9a52', x, y + .8 * s, z); box(world, .9 * s, .7 * s, .9 * s, '#4cae5f', x, y + 1.7 * s, z); }
@@ -345,7 +345,9 @@ function streetTick(t, dt) {
   if (!street) return;
   const sceneView = typeof FWUI !== 'undefined' ? FWUI.scene() : null;
   const ev = sceneView ? sceneView.streetEvent : streetEv(), buzz = sceneView ? sceneView.buzz : S.buzz;
-  const want = Math.round(clamp((2 + footK() * 4 + buzz / 15) * (ev && ev.k === 'rain' ? .5 : 1), 2, street.peds.length));
+  const wet = ev && ev.k === 'rain';
+  setRain(!!wet);
+  const want = Math.round(clamp((2 + footK() * 4 + buzz / 15) * (wet ? .5 : 1), 2, street.peds.length));
   street.peds.forEach((p, i) => {
     p.x += p.dir * p.sp * dt; p.ph += dt * p.sp * 6;
     if (p.x > street.x1 || p.x < street.x0) { p.x = p.dir > 0 ? street.x0 : street.x1; p.on = i < want; }
@@ -354,6 +356,14 @@ function streetTick(t, dt) {
     p.m.position.set(p.x, street.gy, p.z);
     u.legs[0].rotation.x = sw * .6; u.legs[1].rotation.x = -sw * .6; u.arms[0].rotation.x = -sw * .5; u.arms[1].rotation.x = sw * .5;
     u.body.position.y = Math.abs(sw) * .035;
+    // 雨天打伞：一把小伞 lazily 挂到行人头顶
+    if (wet && !p.umb) {
+      const um = new THREE.Group();
+      cyl(um, .035, .45, '#3a3f4f', 0, 1.0, 0);
+      mesh(CONE, um, 1.05, .32, 1.05, pick(['#e0573f', '#2f7de1', '#f2c94c', '#3fbf8a', '#e86a92']), 0, 1.32, 0, false);
+      p.m.add(um); p.umb = um;
+    }
+    if (p.umb) p.umb.visible = !!wet;
   });
   street.cars.forEach(c => {
     c.m.position.x += c.dir * c.sp * dt;
@@ -380,6 +390,124 @@ function streetTick(t, dt) {
     b.g.rotation.y = Math.atan2(-Math.sin(b.a) * b.sp, Math.cos(b.a) * .7 * b.sp);
     const f = Math.sin(t * 9 + b.r) * .6; b.wings[0].rotation.z = f; b.wings[1].rotation.z = -f;
   });
+}
+
+// =====================================================================
+// FX LAYER (纯表现，零素材，不碰结算): rain, umbrellas, coffee steam,
+// productivity motes, fish, bankruptcy lights-out and the follow camera.
+// =====================================================================
+let rainG = null;
+function setRain(on) {
+  if (rainG && !rainG.parent) rainG = null;   // 世界重建后旧雨组已被清掉
+  if (on && !rainG) {
+    rainG = new THREE.Group(); world.add(rainG);
+    const n = ui.gfx === 'low' ? 120 : 260, pos = new Float32Array(n * 6), drops = [];
+    for (let i = 0; i < n; i++) {
+      // 雨落在室外：避开办公室地板范围，从空中落下
+      drops.push({ x: Math.random() < .5 ? rand(-30, -2) : rand(RW + 2, RW + 30), y: rand(2, 26), z: rand(-16, RD + 14), v: rand(17, 26) });
+    }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const m = new THREE.LineBasicMaterial({ color: '#9fc2e4', transparent: true, opacity: .4 });
+    owned.push(g, m);
+    rainG.add(new THREE.LineSegments(g, m));
+    rainG.userData = { drops, g };
+  } else if (!on && rainG) { rainG.removeFromParent(); rainG = null; }
+}
+function rainTick(dt) {
+  if (!rainG) return;
+  const { drops, g } = rainG.userData, pos = g.attributes.position.array;
+  for (let i = 0; i < drops.length; i++) {
+    const d = drops[i];
+    d.y -= d.v * dt;
+    if (d.y < 0) { d.y = rand(16, 26); d.x = Math.random() < .5 ? rand(-30, -2) : rand(RW + 2, RW + 30); d.z = rand(-16, RD + 14); }
+    const j = i * 6;
+    pos[j] = d.x; pos[j + 1] = d.y; pos[j + 2] = d.z; pos[j + 3] = d.x + .1; pos[j + 4] = d.y + .55; pos[j + 5] = d.z;
+  }
+  g.attributes.position.needsUpdate = true;
+}
+const easeK = k => k * k * (3 - 2 * k);
+function steamTick(t, dt) {
+  if (ui.gfx !== 'high' || !dyn.coffee || !dyn.coffee.length) return;
+  const brewing = POIS.filter(p => p.busy && p.busy.state === 'idle' && p.busy.task === 'break' && dyn.coffee.some(c => c.fid === p.fid));
+  if (brewing.length && (dyn.steamT -= dt) <= 0) {
+    dyn.steamT = .3;
+    const src = pick(brewing), c = dyn.coffee.find(q => q.fid === src.fid).c;
+    const m = new THREE.Mesh(BOX, new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: .36 }));
+    m.scale.setScalar(.09); m.position.set(c[0] + rand(-.2, .2), 1.4, c[1] + rand(-.12, .12));
+    world.add(m); dyn.steam.push({ m, t: 0 });
+  }
+  for (let i = dyn.steam.length - 1; i >= 0; i--) {
+    const s = dyn.steam[i]; s.t += dt;
+    const k = s.t / 1.5;
+    if (k >= 1) { world.remove(s.m); s.m.material.dispose(); dyn.steam.splice(i, 1); continue; }
+    s.m.position.y += dt * .5; s.m.position.x += Math.sin(t * 3 + i * 2) * dt * .12;
+    s.m.material.opacity = .36 * (1 - k); s.m.scale.setScalar(.09 * (1 + k * 1.8));
+  }
+}
+function moteTick(t, dt) {
+  if (ui.gfx !== 'high' || !dyn.moteTarget) return;
+  if ((dyn.moteT -= dt) <= 0) {
+    dyn.moteT = rand(.9, 1.9);
+    const busy = actors.filter(a => !a.gone && !a.emp.visitor && a.state === 'idle' && a.task === 'desk');
+    if (busy.length && dyn.motes.length < 10) {
+      const a = pick(busy);
+      const m = new THREE.Mesh(BOX, new THREE.MeshLambertMaterial({ color: ROLES[a.emp.role].c }));
+      m.scale.setScalar(.12); m.position.set(a.x + .5 + rand(-.15, .15), 1.3, a.y + .5);
+      world.add(m);
+      dyn.motes.push({ m, from: m.position.clone(), t: 0, dur: rand(1.6, 2.4) });
+    }
+  }
+  for (let i = dyn.motes.length - 1; i >= 0; i--) {
+    const s = dyn.motes[i]; s.t += dt;
+    const k = s.t / s.dur;
+    if (k >= 1) { world.remove(s.m); s.m.material.dispose(); dyn.motes.splice(i, 1); continue; }
+    s.m.position.lerpVectors(s.from, dyn.moteTarget, easeK(k));
+    s.m.position.y += Math.sin(k * Math.PI) * 1.1;
+    s.m.scale.setScalar(.12 * (1 - k * .6));
+    s.m.rotation.y = t * 4;
+  }
+}
+function fishTick(t) {
+  (dyn.fish || []).forEach(f => {
+    const w = Math.sin(t * f.sp + f.ph);
+    f.m.position.set(f.x0 + w * .5, f.y0 + Math.sin(t * .8 + f.ph) * .05, .08 + Math.cos(t * f.sp * .6 + f.ph) * .12);
+    f.m.rotation.y = Math.cos(t * f.sp + f.ph) > 0 ? 0 : Math.PI;
+    f.m.rotation.z = w * .15;
+  });
+}
+// 破产熄灯：灯一路调暗、屏幕一台台熄灭、镜头缓缓推近，然后才弹出复盘弹窗
+function lightsOut(cb) {
+  FWX.dark = { t: 0, cb, night: new THREE.Color('#141a2e'), pushed: false, done: false, rel: false };
+  nightT = 2.4; ovText = tr('💸 Out of cash');
+  sfx('dirge');
+}
+function endDark() { if (FWX.dark && FWX.dark.done) FWX.dark.rel = true; }
+function darkTick(real) {
+  const D = FWX.dark; if (!D) return;
+  D.t += D.rel ? -real * 1.4 : real;
+  if (D.t <= 0) { FWX.dark = null; ovText = null; return; }
+  const f = clamp(D.t / 2.2, 0, 1), dim = 1 - f * .92;
+  sun.intensity *= dim; hemi.intensity *= dim;
+  scene.background.lerp(D.night, f * .6); scene.fog.color.copy(scene.background);
+  if (!D.pushed) { D.pushed = true; cam.goal = { x: RW / 2, z: RD / 2, dist: Math.min(cam.dist, 18) }; cam.follow = null; }
+  if (!D.done && D.t >= 2.4) { D.done = true; D.cb && D.cb(); }
+}
+// 跟随视角：镜头平滑跟着选中的人走，拖动画面/滚轮即取消
+function followTick(real) {
+  const f = cam.follow;
+  if (!f) return;
+  if (f.gone || !actors.includes(f)) { cam.follow = null; return; }
+  const k = 1 - Math.exp(-real * 3.2);
+  cam.x += (f.x + .5 - cam.x) * k; cam.z += (f.y + .6 - cam.z) * k;
+  cam.dist += (Math.min(cam.dist, 15) - cam.dist) * k;
+  cam.x = clamp(cam.x, -8, RW + 8); cam.z = clamp(cam.z, -6, RD + 10);
+}
+// 每帧表现层入口（fw-loop 在街景更新后调用；darkTick 由主循环无条件驱动，熄灯不依赖游戏画面状态）
+function fxTick(t, real) {
+  fishTick(t);
+  steamTick(t, real);
+  moteTick(t, real);
+  rainTick(real);
 }
 // The top floor of a glass tower, with the city far below.
 function facadeTex(rng) {
@@ -433,8 +561,12 @@ function buildTower(W, D, T, N) {
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => tree(W / 2 + sx * (BW / 2 + 5), D / 2 + sz * (BD / 2 + 4)));
 }
 function buildWorld(st) {
-  clearGroup(world); disposeOwned(); walls = []; deskViz = {}; dyn = { balls: {}, leds: [], iwalls: [] }; furnGroups = [];
-  if (!scrOn) { scrOn = new THREE.MeshBasicMaterial({ map: canvasTex(32, 20, g => { g.fillStyle = '#1e3b57'; g.fillRect(0, 0, 32, 20); ['#7ee0ff', '#ffd27e', '#c49bff', '#8dffb0', '#7ee0ff'].forEach((c, k) => { g.fillStyle = c; g.fillRect(3 + (k % 2) * 3, 3 + k * 3, 8 + (k * 7) % 12, 1.5); }); }) }); owned = []; }
+  clearGroup(world); disposeOwned(); walls = []; deskViz = {}; dyn = { balls: {}, leds: [], iwalls: [], fish: [], motes: [], steam: [], coffee: [], moteT: 1, steamT: 0, moteTarget: null }; furnGroups = [];
+  if (!scrOn) {
+    scrOn = new THREE.MeshBasicMaterial({ map: canvasTex(32, 20, g => { g.fillStyle = '#1e3b57'; g.fillRect(0, 0, 32, 20); ['#7ee0ff', '#ffd27e', '#c49bff', '#8dffb0', '#7ee0ff'].forEach((c, k) => { g.fillStyle = c; g.fillRect(3 + (k % 2) * 3, 3 + k * 3, 8 + (k * 7) % 12, 1.5); }); }) });
+    scrErr = new THREE.MeshBasicMaterial({ map: canvasTex(32, 20, g => { g.fillStyle = '#3d1219'; g.fillRect(0, 0, 32, 20); g.fillStyle = '#ff7a6b'; for (let i = 0; i < 6; i++) g.fillRect(rand(0, 22), 2 + i * 3, rand(4, 12), 1.5); g.fillStyle = '#ffd27e'; g.fillRect(rand(0, 20), rand(2, 16), rand(3, 9), 1.5); }) });
+    owned = [];
+  }
   const O = OFFICES[st.office], W = O.w, D = O.d, style = st.style || O.style, wallC = style.wall, T = .3, H = 2.6, door = doorOf(O);
   RW = W; RD = D;
   CUR_WALL = wallC; CUR_DESK = (DESK_FIN[style.desk] || DESK_FIN.oak).c;
@@ -499,11 +631,15 @@ function buildWorld(st) {
     if (st === S && build.hold && !build.isNew && f.id === build.hold.id) continue;
     const g = makeFurn(f.k, f.id, f); placeFurn(g, f); world.add(g); furnGroups.push(g);
   }
+  // 表现层挂点：咖啡机蒸汽的原点、产出粒子飞向的白板/房间中心
+  dyn.coffee = st.furn.filter(f => f.k === 'coffee').map(f => ({ fid: f.id, c: itemCenter(f) }));
+  const bft = st.furn.find(f => f.k === 'board'), bc = bft ? itemCenter(bft) : [W / 2, D / 2];
+  dyn.moteTarget = new THREE.Vector3(bc[0], 1.2, bc[1]);
   mergeStatic();
 }
 // Hundreds of little boxes (houses, windows, towers) become a handful of meshes: far fewer draw calls.
 function mergeStatic() {
-  const keep = new Set([dyn.grid, dyn.doorMark, ...Object.values(dyn.balls), ...dyn.leds]), buckets = new Map(), v = new THREE.Vector3(), nm = new THREE.Matrix3();
+  const keep = new Set([dyn.grid, dyn.doorMark, ...Object.values(dyn.balls), ...dyn.leds, ...(dyn.fish || []).map(f => f.m)]), buckets = new Map(), v = new THREE.Vector3(), nm = new THREE.Matrix3();
   Object.values(deskViz).forEach(d => keep.add(d.screen).add(d.mug));
   const wallGs = new Set(walls.map(w => w.g)), cands = [];
   world.updateMatrixWorld(true);
@@ -664,7 +800,11 @@ function makeFurn(k, fid, f) {
     case 'aquarium':
       box(g, 1.8, .7, .7, '#2d2f36', 0, 0, 0); box(g, 1.76, .72, .64, AQUA, 0, .7, 0, false); box(g, 1.8, .06, .7, '#2d2f36', 0, 1.42, 0);
       box(g, 1.7, .08, .58, '#e6d3a3', 0, .7, 0, false);
-      [[-.5, .95, '#ff8c3a'], [.2, 1.12, '#ffd27e'], [.55, .9, '#7ee0ff'], [-.15, 1.2, '#ff5b8a']].forEach(([x, y, c]) => box(g, .14, .08, .04, basic(c), x, y, .1, false));
+      // 真实家具的鱼是活的（保持不被合批，逐帧游动）；幽灵预览仍是静态方块
+      [[-.5, .95, '#ff8c3a'], [.2, 1.12, '#ffd27e'], [.55, .9, '#7ee0ff'], [-.15, 1.2, '#ff5b8a']].forEach(([x, y, c], i) => {
+        const f = box(g, .14, .08, .04, basic(c), x, y, .1, false);
+        if (live) dyn.fish.push({ m: f, ph: i * 1.7, sp: rand(.45, .8), x0: x, y0: y });
+      });
       [-.65, .45].forEach(x => box(g, .06, .4, .06, '#3fae5f', x, .78, -.1, false));
       break;
     case 'beanbag':
@@ -820,18 +960,27 @@ function clearChars() {
 function moodColor(v) { return v >= 60 ? '#3fbf8a' : v >= 30 ? '#f2c94c' : '#e0573f'; }
 function updateChar(a, t, dt) {
   const g = a.mesh, u = g.userData, e = a.emp;
+  g.visible = !a.hiddenOut;   // 创始人外出跑测试：人真的不在办公室
+  const fx = a.fx || (a.fx = {});
+  if (fx.cele > 0) fx.cele -= dt;
+  if (fx.reactT > 0) fx.reactT -= dt;
   const deskSit = a.state === 'idle' && a.task === 'desk', sitBreak = a.state === 'idle' && (a.task === 'break' || a.task === 'meet') && a.poi && a.poi.sit;
   const sit = deskSit || sitBreak, walking = a.state === 'walking', yaw = YAW[a.dir];
+  // 情绪姿态：士气/精力低 → 垂头慢步；刚成单/发版 → 小跳举手；被围观反应 → 停下手里的活
+  const sad = !e.visitor && (e.morale < 30 || e.energy < 20), cele = fx.cele > 0, reacting = fx.reactT > 0;
   let x = a.x + .5, z = a.y + .5;
   if (sitBreak) { const b = a.poi.back || 0; x -= Math.sin(yaw) * b; z -= Math.cos(yaw) * b; }
   g.position.set(x, 0, z);
   let dy = yaw - g.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); g.rotation.y += dy * Math.min(1, dt * 14);
-  const sw = walking ? Math.sin(a.phase) : 0;
-  u.body.position.y = sit ? .02 : walking ? Math.abs(Math.sin(a.phase)) * .04 : Math.sin(t * 2 + e.id) * .006;
+  const sw = walking ? Math.sin(a.phase) * (sad ? .45 : 1) : 0;
+  const hop = cele && !walking ? Math.abs(Math.sin(t * 9 + e.id)) * .07 : 0;
+  u.body.position.y = (sit ? .02 : walking ? Math.abs(Math.sin(a.phase)) * .04 : Math.sin(t * 2 + e.id) * .006) + hop;
   u.legs[0].rotation.x = sit ? -Math.PI / 2 : sw * .65; u.legs[1].rotation.x = sit ? -Math.PI / 2 : -sw * .65;
-  const typing = deskSit ? Math.sin(t * 16 + e.id) * .12 : 0;
-  u.arms[0].rotation.x = deskSit ? -.95 + typing : -sw * .55; u.arms[1].rotation.x = deskSit ? -.95 - typing : sw * .55;
-  u.head.rotation.y = deskSit ? 0 : Math.sin(t * .7 + e.id * 2) * .12;
+  const typing = deskSit && !reacting ? Math.sin(t * 16 + e.id) * (sad ? .05 : .12) : 0;
+  u.arms[0].rotation.x = cele ? -2.5 + Math.sin(t * 10 + e.id) * .15 : deskSit ? -.95 + typing : reacting ? -.5 : sad && !walking ? -.1 : -sw * .55;
+  u.arms[1].rotation.x = cele ? -2.5 - Math.sin(t * 10 + e.id) * .15 : deskSit ? -.95 - typing : reacting ? -.5 : sad && !walking ? -.1 : sw * .55;
+  u.head.rotation.y = reacting ? fx.look || 0 : deskSit ? 0 : Math.sin(t * .7 + e.id * 2) * .12;
+  u.head.rotation.x = sad ? .32 : cele ? -.2 : 0;
   const bl = ((t + e.id * 1.7) % 4) < .12 ? .15 : 1; u.eyes.forEach(o => o.scale.y = bl);
   const sel = e.id === selectedId, v = ui.view;
   u.ring.visible = sel || (v !== 'normal' && !e.visitor) || e.visitor;
@@ -945,7 +1094,7 @@ if (gl) {
   const pinch = () => { const [a, b] = [...ptrs.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), a: Math.atan2(b.y - a.y, b.x - a.x), mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 }; };
   cv.addEventListener('contextmenu', e => e.preventDefault());
   cv.addEventListener('pointerdown', e => {
-    cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); cam.goal = null; closeMenus();
+    cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); cam.goal = null; cam.follow = null; closeMenus();
     if (ptrs.size === 1 && e.button === 0 && e.pointerType === 'mouse' && !e.shiftKey && build.on && build.hold && build.isNew && repeatable(build.hold.k)) {
       const t = tileAt(e.clientX, e.clientY);
       if (t) { drag = { mode: 'paint', moved: true, start: t, done: new Set() }; paintTo(drag, e.clientX, e.clientY); return; }
@@ -981,7 +1130,7 @@ if (gl) {
     else if (drag && drag.mode === 'pinch') { const [q] = ptrs.values(); drag = { mode: 'pan', moved: true, x0: q.x, y0: q.y }; }
   };
   cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
-  cv.addEventListener('wheel', e => { e.preventDefault(); cam.goal = null; cam.dist = clamp(cam.dist * (1 + clamp(e.deltaY, -120, 120) * .0012), 8, 90); }, { passive: false });
+  cv.addEventListener('wheel', e => { e.preventDefault(); cam.goal = null; cam.follow = null; cam.dist = clamp(cam.dist * (1 + clamp(e.deltaY, -120, 120) * .0012), 8, 90); }, { passive: false });
 }
 function keyCam(dt) {
   if (!keys.size) return;

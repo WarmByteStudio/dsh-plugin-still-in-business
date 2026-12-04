@@ -3,6 +3,16 @@
 let S = null, actors = [], selectedId = null, paused = false, speed = 1, dirty = true, worldDirty = true;
 let floats = [], timers = [], modalQ = [], nightT = 0, ovText = null, pickT = 8, feedT = 4;
 let GW = 10, GD = 8, solid = [], POIS = [], DOOR = [1, 7];
+// 纯表现层的运行时状态（永不写入存档）：宕机花屏的当天标记、破产熄灯演出进度。
+const FWX = { outageDay: -1, dark: null };
+// 叙事记忆环：log() 顺带喂入最近的大事，供闲聊/月度旁白引用（纯文案，不入存档、不参与结算）。
+const FW_MEM = { ring: [] };
+function memPush(html) {
+  const txt = String(html).replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!txt || txt.length < 8) return;
+  FW_MEM.ring.unshift({ d: S ? S.day : 0, t: txt.slice(0, 90) });
+  FW_MEM.ring.length = Math.min(FW_MEM.ring.length, 10);
+}
 const I = () => INDUSTRIES[S.industry], CFG = () => S.cfg, CTRY = () => COUNTRIES[S.cfg.country];
 const minPerSec = () => 540 / S.cfg.daySec;
 
@@ -75,6 +85,8 @@ function startProject() {
   rebuildSolid(); assignDesks();
   clearChars();
   actors = S.staff.map(e => new Actor(e, false));
+  // 读档一致性：创始人正在外面跑测试时，保持"外出"状态（纯表现；产出停摆由 founderBusy 决定）
+  if (typeof founderBusy === 'function' && founderBusy()) { const fa = actors.find(x => x.emp.founder); if (fa) { fa.task = 'out'; fa.hiddenOut = true; } }
   selectedId = null; floats = []; timers = []; modalQ = []; paused = false; syncPause();
   if (build.on) exitBuild();
   mentorHide(); document.body.classList.toggle('real', !arcade() && !S.trial);
@@ -92,7 +104,7 @@ function startProject() {
   focusOffice(true);
   dirty = true;
 }
-function log(html) { S.log.unshift({ d: S.day, t: hhmm(), html }); if (S.log.length > 150) S.log.length = 150; if (wins.log) dirty = true; }
+function log(html) { S.log.unshift({ d: S.day, t: hhmm(), html }); if (S.log.length > 150) S.log.length = 150; if (wins.log) dirty = true; memPush(html); }
 function toast(text, kind = '') {
   sfx(kind === 'good' ? 'good' : kind === 'bad' ? 'bad' : 'note');
   const el = document.createElement('div'); el.className = 'toast ' + kind; el.innerHTML = text;

@@ -58,7 +58,7 @@ const canMove = () => { const N = nextOffice(); return !!N && N.req.every(([k, n
 
 function newCustomer(a) {
   S.customers++; sfx('coin');
-  if (a) { a.say('🤝 New customer!', 2); floatText(a, '+' + money(S.price) + '/mo', '#3fbf8a'); }
+  if (a) { a.say('🤝 New customer!', 2); floatText(a, '+' + money(S.price) + '/mo', '#3fbf8a'); if (typeof cheerActors === 'function') cheerActors(a, 1); }
   milestone();
 }
 function checkRelease(a) {
@@ -69,6 +69,7 @@ function checkRelease(a) {
   S.devProg -= c; S.polish = 0; S.version++; S.buzz += 6; S.planBoost = 0;
   const v = I().ver(S.version);
   if (a) a.say('🚀 Shipped it!', 2.5);
+  if (typeof cheerActors === 'function') cheerActors(null, 1.4);   // 发版：全办公室小跳庆祝（纯表现）
   sfx('launch');
   toast(`🚀 Launched <b>${v}</b> · quality ${Math.round(S.quality)}/100`, 'good');
   log(`🚀 Launched <b>${v}</b> (quality ${Math.round(S.quality)}).`);
@@ -138,6 +139,7 @@ function endDay() {
     toast(`⚠️ Negative cash (${S.debtDays}/${c.grace} days of grace). Cut costs${c.loans ? ' or take a loan' : ''}!`, 'bad');
   } else S.debtDays = 0;
   if (S.day % 30 === 0 && arcade()) runAwards();
+  if (S.day % 30 === 0 && typeof monthlyNote === 'function') monthlyNote();   // 月度旁白：叙事层，不碰结算
   sfx('day');
   // new day
   S.day++; S.min = 9 * 60; nightT = 1.6; ovText = null;
@@ -194,7 +196,7 @@ function milestone() {
     S.won = true; log('🦄 Goal reached!'); celebrate('🦄 Unicorn!', `${S.name} is worth ${money(v)}`);
     // [已注释: FW 本地排行榜积分文案] 原因: 已停用 FW 本地 Leaderboard。
     // 原文案含: Your project is on the leaderboard with ${score(S)} points.
-    modal('🦄 You made it!', `<p><b>${esc(S.name)}</b> is worth ${money(v)} on day ${S.day}. Your stake: ${money(v * S.equity / 100)} (${S.equity.toFixed(1)}%).</p>`, [{ t: 'Keep growing' }]);
+    modal('🦄 You made it!', `<p><b>${esc(S.name)}</b> is worth ${money(v)} on day ${S.day}. Your stake: ${money(v * S.equity / 100)} (${S.equity.toFixed(1)}%).</p>`, [{ t: 'Keep growing' }], 'good');
   }
 }
 
@@ -214,6 +216,6 @@ function offer(who, amt, p) {
   modal('💼 Investment offer', `<p>${who} wants to invest <b>${money(amt)}</b> for <b>${p}%</b> of ${esc(S.name)}.</p><p class="note">You own ${S.equity.toFixed(1)}%. After the deal you'd own ${(S.equity * (1 - p / 100)).toFixed(1)}%.</p>`, [
     { t: `Accept (+${money(amt)})`, f() { S.cash += amt; S.raised += amt; S.equity *= 1 - p / 100; log(`💼 Raised ${money(amt)} for ${p}%.`); celebrate('💼 Funding closed!', `+${money(amt)}`); } },
     { t: 'Decline and bootstrap', sec: true, f() { log('💼 Declined an investment offer.'); } },
-  ]);
+  ], 'choice');
 }
 
