@@ -9,17 +9,21 @@ new ResizeObserver(e => { const h = e[0].contentRect.height; if (h) document.doc
 Object.entries(ui.fold).forEach(([k, v]) => document.getElementById(k)?.classList.toggle('fold', v));
 if (innerWidth < 700 && ui.fold.goals === undefined) document.getElementById('goals').classList.add('fold');
 
+// Width left of the server panel while it is showing (0 when closed or outside server mode): the windows live there.
+// A panel that covers the whole screen (narrow layout) still counts as half, so windows are not pushed off-screen.
+const freeW = () => Math.max(innerWidth / 2, innerWidth - (document.getElementById('serverMode')?.getBoundingClientRect().width || 0));
 function place(el, x, y) {
   const w = el.offsetWidth || 320;
-  x = clamp(x, 60 - w, innerWidth - 60); y = clamp(y, 0, innerHeight - 44);
+  x = clamp(x, 60 - w, freeW() - 60); y = clamp(y, 0, innerHeight - 44);
   el.style.left = x + 'px'; el.style.top = y + 'px';
   return { x, y };
 }
 function defaultPos(k, w) {
-  const top = tbBottom() + 12, n = Object.keys(wins).length - 1;
-  if (k === 'person') return { x: innerWidth - Math.min(w, innerWidth - 16) - 16, y: top + 40 };
+  const top = tbBottom() + 12, n = Object.keys(wins).length - 1, vw = freeW();
+  if (k === 'person') return { x: vw - Math.min(w, vw - 16) - 16, y: top + 40 };
   if (innerWidth < 700) return { x: 8, y: top + n * 14 };
-  const x0 = 300, cols = Math.max(1, Math.floor((innerWidth - x0 - 16) / (w + 16)));   // to the right of the goals card
+  // to the right of the goals card; when the server panel leaves too little room there, hug the panel's edge instead
+  const x0 = 300 + w <= vw ? 300 : Math.max(8, vw - 16 - w), cols = Math.max(1, Math.floor((vw - x0 - 16) / (w + 16)));
   return { x: x0 + (n % cols) * (w + 16), y: top + Math.floor(n / cols) * 34 };
 }
 function openWin(k, toggle) {
@@ -114,7 +118,12 @@ function renderWin(k) {
 function render() { dirty = false; Object.keys(wins).forEach(renderWin); renderGoals(); refresh(); if (typeof FW_MODEL !== 'undefined') { FW_MODEL.applyLabels(); FW_MODEL.syncSurfaces(); } }
 document.querySelectorAll('[data-w]').forEach(b => b.addEventListener('click', () => openWin(b.dataset.w, b.closest('#dock'))));
 document.addEventListener('toggle', e => { const d = e.target; if (d.dataset && d.dataset.sec) { ui.closed[d.dataset.sec] = !d.open; saveUI(); } }, true);
-addEventListener('resize', () => Object.values(wins).forEach(el => place(el, parseFloat(el.style.left), parseFloat(el.style.top))));
+const rePlaceWins = () => Object.values(wins).forEach(el => place(el, parseFloat(el.style.left), parseFloat(el.style.top)));
+addEventListener('resize', rePlaceWins);
+// Showing or hiding the server panel changes the space windows may occupy, but fires no resize event.
+let panelShown = false;
+new MutationObserver(() => { const now = freeW() < innerWidth; if (now !== panelShown) { panelShown = now; rePlaceWins(); } })
+  .observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
 // window content helpers
 const sec = (id, title, body) => `<details class="sec" data-sec="${id}" ${ui.closed[id] ? '' : 'open'}><summary>${title}</summary><div class="in">${body}</div></details>`;
@@ -522,7 +531,10 @@ document.querySelectorAll('[data-m]').forEach(b => b.onclick = () => {
   else if (m === 'cam') focusOffice();
   else if (m === 'walls') { ui.wallsDown = !ui.wallsDown; saveUI(); syncMenus(); }
   else if (m === 'multiwin') { ui.multiWin = !ui.multiWin; saveUI(); syncMenus(); toast(ui.multiWin ? '🪟 Several windows can stay open' : '🪟 Opening a window folds the others'); }
-  else if (m === 'layout') { ui.pos = {}; ui.min = {}; const open = Object.keys(wins).filter(k => k !== 'person'); Object.keys(wins).forEach(k => { wins[k].remove(); delete wins[k]; }); open.forEach(k => openWin(k)); saveUI(); }
+  else if (m === 'layout') {
+    if (!Object.keys(wins).length) return toast('🪟 No windows are open yet');
+    ui.pos = {}; ui.min = {}; const open = Object.keys(wins).filter(k => k !== 'person'); Object.keys(wins).forEach(k => { wins[k].remove(); delete wins[k]; }); open.forEach(k => openWin(k)); saveUI();
+  }
   else if (m === 'closeall') Object.keys(wins).forEach(closeWin);
   else if (m === 'guide') openGuide();
   else if (m === 'settings') openSettings();
@@ -602,6 +614,9 @@ function readCfg(form) {
   return c;
 }
 function showHome() {
+  // Server mode hides #home entirely (fw-shell.css: body.server-mode #home): opening it would show nothing,
+  // only pausing the simulation and spinning the camera. The menu entries are removed there; this covers the rest.
+  if (typeof FW_SERVER !== 'undefined' && FW_SERVER.enabled) return toast('☁️ Progress lives on the server — there is no local projects page.');
   document.getElementById('modal').hidden = true; modalQ = [];
   document.getElementById('home').hidden = false;
   if (!['projects', 'new', 'scout', 'profile', 'ranking', 'trials'].includes(homeTab)) homeTab = 'projects';

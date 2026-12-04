@@ -47,7 +47,8 @@
   <div class="dd"><button class="ddb" aria-haspopup="true">☰ <span class="lbl">Menu</span> ▾</button>
     <div class="menu" hidden>
       <button data-m="exit">💾 Save &amp; exit to title</button>
-      <hr>
+      <!-- .local：本地存档语义的入口与其分隔线，服务端模式（进度在服务端）由 fw-shell.css 整组收起 -->
+      <hr class="local">
       <button data-m="projects">🗂️ My projects</button>
       <button data-m="new">➕ New project</button>
       <!-- [已注释] FW 原生本地排行榜入口；原因：属于 本地榜，后续由 FW 服务端 服务端统一投影 -->

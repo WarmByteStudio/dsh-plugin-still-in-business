@@ -53,3 +53,14 @@ test('注册表扩展：同 id 覆盖、remove、onSelect 派发、内建不受�
   assert.equal(S.all().filter(e => e.id === 'community').length, 0);
   assert.equal(S.visible({}, state()).some(e => e.id === 'community'), false);
 });
+
+test('回到经营（远程运行时模式专用）：槽位自带处理器，派发即收起开局页', () => {
+  let hidden = 0;
+  const g = {};
+  new Function('globalThis', 'hideTitle', src)(g, () => { hidden++; });
+  const S = g.FW_TITLE_SLOTS;
+  assert.equal(S.visible({}, state({ server: true }))[0].id, 'resume', 'server 变体下回到经营排第一');
+  // 宿主的 data-t 分支没有 resume：槽位不自带 onSelect 时「回到经营」是个死按钮，开局页成了死胡同。
+  assert.equal(S.dispatch('resume'), true);
+  assert.equal(hidden, 1, '派发必须调用 hideTitle');
+});

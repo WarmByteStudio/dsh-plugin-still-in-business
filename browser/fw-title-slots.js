@@ -48,7 +48,9 @@
   'use strict';
   const S = globalThis.FW_TITLE_SLOTS;
   S.add({ id: 'resume', icon: '▶️', label: '▶️ Back to your company', main: true, section: 'main', order: 5,
-    when: st => !!st.server });   // 远程运行时模式专用：从开局页回到经营视图（进度在服务端）
+    when: st => !!st.server,   // 远程运行时模式专用：从开局页回到经营视图（进度在服务端）
+    // hideTitle 定义在后面加载的脚本里，调用时才解析；没有 onSelect 时宿主的 data-t 分发没有 resume 分支，按钮会是死的
+    onSelect: () => { if (typeof hideTitle === 'function') hideTitle(); } });
   S.add({ id: 'continue', icon: '▶️', label: 'Continue', main: true, section: 'main', order: 10,
     when: st => !!st.g,
     sub: st => `${st.esc(st.g.name)} · day ${st.g.day} · ${st.money(st.g.cash)}` });

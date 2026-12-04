@@ -56,9 +56,11 @@
   @keyframes conf{0%{opacity:1;transform:translate(0,0) rotate(0)}100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--rot))}}
 
   /* ---------- top bar ---------- */
-  #tb{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;align-items:stretch;gap:6px;padding:6px;
+  /* --smw：右侧被服务端经营面板（抽屉）占住的宽度，默认 0（见文末 server-backed mode）。
+     居中的顶栏/功能坞与贴右的提示改以抽屉左侧的可用区为准，不再被抽屉盖住。 */
+  #tb{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:calc(50% - var(--smw,0px)/2);transform:translateX(-50%);display:flex;align-items:stretch;gap:6px;padding:6px;
     background:var(--glass);border:1px solid #fff;border-radius:18px;box-shadow:0 8px 28px var(--shadow);backdrop-filter:blur(8px);z-index:30;
-    width:max-content;max-width:calc(100vw - 16px);flex-wrap:wrap;justify-content:center}
+    width:max-content;max-width:calc(100vw - var(--smw,0px) - 16px);flex-wrap:wrap;justify-content:center}
   .brand{display:flex;flex-direction:column;justify-content:center;gap:2px;padding:2px 8px;min-width:0;max-width:210px}
   .brand b{font:700 18px/1.05 var(--fd);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .stat{display:flex;align-items:center;gap:7px;background:var(--paper2);border:0;border-radius:12px;padding:5px 11px 5px 8px;cursor:pointer;color:var(--ink);text-align:left}
@@ -83,7 +85,7 @@
   .menu button:hover{background:#e3ecfa}
   .menu button.on::after{content:"✓";margin-left:auto;color:var(--sky);font-weight:800}
   .menu hr{border:0;border-top:1px solid var(--line);margin:4px 2px;width:auto}
-  #legend{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:15;background:var(--glass);border-radius:12px;padding:7px 11px;font:700 12px var(--fb);box-shadow:0 6px 18px var(--shadow);display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:calc(100vw - 32px)}
+  #legend{position:fixed;right:calc(max(16px,env(safe-area-inset-right,0px)) + var(--smw,0px));bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:15;background:var(--glass);border-radius:12px;padding:7px 11px;font:700 12px var(--fb);box-shadow:0 6px 18px var(--shadow);display:flex;gap:10px;align-items:center;flex-wrap:wrap;max-width:calc(100vw - 32px)}
   #legend i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:4px;vertical-align:-1px}
 
   /* ---------- side cards: goals + buzz feed ---------- */
@@ -122,8 +124,8 @@
   .post.neg{border-left:4px solid var(--bad)}.post.pos{border-left:4px solid var(--good)}
 
   /* ---------- dock ---------- */
-  #dock{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);display:flex;gap:3px;padding:7px;
-    background:var(--glass);border:1px solid #fff;border-radius:22px;box-shadow:0 10px 30px var(--shadow);backdrop-filter:blur(8px);z-index:30;max-width:calc(100vw - 16px);overflow-x:auto;scrollbar-width:none}
+  #dock{position:fixed;bottom:calc(12px + env(safe-area-inset-bottom,0px));left:calc(50% - var(--smw,0px)/2);transform:translateX(-50%);display:flex;gap:3px;padding:7px;
+    background:var(--glass);border:1px solid #fff;border-radius:22px;box-shadow:0 10px 30px var(--shadow);backdrop-filter:blur(8px);z-index:30;max-width:calc(100vw - var(--smw,0px) - 16px);overflow-x:auto;scrollbar-width:none}
   #dock .sep{width:1px;background:var(--line);margin:8px 3px;flex:none}
   #dock button{position:relative;flex:none;width:66px;height:62px;border:0;border-radius:16px;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font:800 11px var(--fb);color:var(--ink)}
   #dock button span{font-size:24px;line-height:1;transition:transform .15s}
@@ -147,7 +149,7 @@
   #buildbar .btn{padding:6px 10px}
 
   /* ---------- toasts ---------- */
-  #toasts{position:fixed;right:max(16px,env(safe-area-inset-right,0px));top:calc(var(--tbh,80px) + 8px);display:flex;flex-direction:column;gap:6px;pointer-events:none;width:min(300px,calc(100vw - 32px));z-index:35}
+  #toasts{position:fixed;right:calc(max(16px,env(safe-area-inset-right,0px)) + var(--smw,0px));top:calc(var(--tbh,80px) + 8px);display:flex;flex-direction:column;gap:6px;pointer-events:none;width:min(300px,calc(100vw - 32px));z-index:35}
   .toast{background:var(--card);border-radius:12px;padding:8px 12px;font-size:13px;box-shadow:0 8px 20px var(--shadow);border-left:5px solid var(--sky);animation:tin .25s ease-out;transition:opacity .5s}
   .toast.good{border-left-color:var(--good)}.toast.bad{border-left-color:var(--bad)}
   @keyframes tin{from{transform:translateX(20px);opacity:0}}
@@ -437,17 +439,20 @@
      面板作为右侧抽屉叠在上面。经济由服务端结算，本地只负责渲染。 */
   body.server-mode #home,body.server-mode #splash{display:none!important}
   body.server-mode #title .tver{display:none}
+  /* 进度在服务端，没有本地项目存档：收起「我的项目 / 新项目」及其分隔线（开局页同理只留客户端工具）。
+     这两项都会打开 #home——上面已被整层隐藏，打开只会暂停经营并让镜头空转。 */
+  body.server-mode .menu hr.local,body.server-mode .menu [data-m="projects"],body.server-mode .menu [data-m="new"]{display:none!important}
   #serverMode{display:none;position:fixed;top:0;right:0;bottom:0;width:min(520px,46vw);z-index:9999;
     overflow:auto;background:var(--paper);color:var(--ink);border-left:1px solid var(--line);
     box-shadow:-10px 0 30px rgba(20,40,80,.10)}
   body.server-mode #serverMode{display:block}
-  /* 让 3D 视口与顶栏给抽屉留出空间，避免场景中心被挡住。 */
-  body.server-mode #scene,body.server-mode #tb{right:min(520px,46vw)}
-  body.server-mode #dock{right:calc(min(520px,46vw) + 12px)}
+  /* 让 3D 视口给抽屉留出空间。顶栏/功能坞靠 left + translateX(-50%) 居中，写 right 不起作用，
+     改为声明抽屉宽度 --smw（取值须与 #serverMode 的 width 一致），由 #tb / #dock / #toasts / #legend 自行避让。 */
+  body.server-mode #scene{right:min(520px,46vw)}
+  body.server-mode:not(.server-panel-closed){--smw:min(520px,46vw)}
   /* 收起面板后回到完整 3D 办公室；经营面板仍可随时打开。 */
   body.server-mode.server-panel-closed #serverMode{display:none}
-  body.server-mode.server-panel-closed #scene,body.server-mode.server-panel-closed #tb{right:0}
-  body.server-mode.server-panel-closed #dock{right:12px}
+  body.server-mode.server-panel-closed #scene{right:0}
   #smPanelOpen{display:none;position:fixed;right:14px;bottom:18px;z-index:9998;border:0;border-radius:999px;
     background:var(--sky);color:#fff;padding:10px 15px;font:800 12px var(--fb);cursor:pointer;
     box-shadow:0 8px 22px rgba(20,40,80,.18)}
@@ -492,7 +497,7 @@
   /* 窄屏不再与 3D 分屏：经营面板全宽，按钮可回到办公室。 */
   @media (max-width:760px){
     #serverMode{width:100vw;border-left:0}
-    body.server-mode #scene,body.server-mode #tb{right:0}
+    body.server-mode #scene{right:0}
     body.server-mode #dock{display:none}
     .sm-shell{padding:18px 14px 36px}
     .sm-head{padding:16px;gap:12px}

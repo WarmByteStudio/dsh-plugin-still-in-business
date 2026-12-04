@@ -215,6 +215,38 @@ test('远程运行时模式：回开局页不是死胡同——CSS 不整页隐�
   assert.ok(i18n.includes('"🏠 开局页"') && i18n.includes('"💾 保存并回到开局页"'), 'zh 词典须用「开局页」命名');
 });
 
+test('服务端模式菜单：「我的项目 / 新项目」随 #home 一起收起，showHome 兜底，顶栏与功能坞不被经营面板盖住', () => {
+  const html = readFileSync(new URL('../browser/fw.html', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../browser/fw-shell.css', import.meta.url), 'utf8');
+  const menus = readFileSync(new URL('../browser/fw-hud-menus.js', import.meta.url), 'utf8');
+
+  // #home 在 server 模式下被整层隐藏：打开它的两个入口必须一起收起，分隔线带 .local 以免留下双线。
+  assert.match(html, /<hr class="local">\s*<button data-m="projects">/, '本地项目入口前的分隔线须标 .local');
+  assert.match(css, /body\.server-mode \.menu hr\.local,body\.server-mode \.menu \[data-m="projects"\],body\.server-mode \.menu \[data-m="new"\]\{display:none!important\}/,
+    'server 模式须整组收起「我的项目 / 新项目」及其分隔线');
+  // 其余调用点（破产菜单、挑战赛返回）仍可能打开 #home：showHome 开头必须有 server 守卫，否则画面冻结、镜头空转。
+  const showHome = menus.slice(menus.indexOf('function showHome() {')).split('\n').slice(1, 4).join('\n');
+  assert.match(showHome, /FW_SERVER\.enabled\) return toast\(/, 'showHome 在 server 模式必须直接返回');
+
+  // 顶栏/功能坞靠 left + translateX(-50%) 居中：给它们写 right 不起作用（功能坞还会被挤成细条），
+  // 须改用 --smw（抽屉宽）在面板左侧居中；面板收起后回到全宽。
+  assert.match(css, /body\.server-mode:not\(\.server-panel-closed\)\{--smw:min\(520px,46vw\)\}/, '抽屉宽度须声明为 --smw，取值与 #serverMode 一致');
+  assert.match(css, /#serverMode\{[^}]*width:min\(520px,46vw\)/);
+  for (const sel of ['#tb', '#dock']) {
+    assert.match(css, new RegExp(sel + '\\{[^}]*left:calc\\(50% - var\\(--smw,0px\\)/2\\)'), sel + ' 须在面板左侧居中');
+    assert.match(css, new RegExp(sel + '\\{[^}]*max-width:calc\\(100vw - var\\(--smw,0px\\) - 16px\\)'), sel + ' 的最大宽度须扣掉抽屉');
+  }
+  assert.doesNotMatch(css, /body\.server-mode[^{}]*#dock\{[^}]*right:/, '不得再给 #dock 写 right（会把居中功能坞挤成细条）');
+  assert.doesNotMatch(css, /body\.server-mode[^{}]*#tb\{[^{}]*right:/, '不得再给 #tb 写 right（对 left 居中的顶栏不起作用）');
+
+  // 浮窗的默认落点与拖动夹取按面板左侧的可用宽度算：重置窗口布局后窗口不能落到面板底下。
+  assert.match(menus, /const freeW = \(\) => Math\.max\(innerWidth \/ 2, innerWidth - \(document\.getElementById\('serverMode'\)\?\.getBoundingClientRect\(\)\.width \|\| 0\)\)/,
+    'freeW 须读取经营面板的实际宽度');
+  assert.match(menus, /x = clamp\(x, 60 - w, freeW\(\) - 60\)/, '拖动夹取须以可用宽度为右界');
+  assert.match(menus, /Math\.floor\(\(vw - x0 - 16\) \/ \(w \+ 16\)\)/, '默认落点的列数须按可用宽度计算');
+  assert.match(menus, /new MutationObserver\(\(\) => \{ const now = freeW\(\) < innerWidth;[^\n]*rePlaceWins\(\); \} \}\)/, '面板开合（无 resize 事件）后浮窗须重新夹取位置');
+});
+
 test('设置入口前置：经营页菜单可开设置——tset 独立于 #title，菜单有 settings 项与分发', () => {
   const html = readFileSync(new URL('../browser/fw.html', import.meta.url), 'utf8');
   const tset = html.indexOf('<div id="tset"');
