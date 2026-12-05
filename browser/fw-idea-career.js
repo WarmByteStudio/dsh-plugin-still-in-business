@@ -89,6 +89,8 @@ function buildIdea(f, cfg) {
   const sz = SEASONS[a('season')], season = sz ? { ...sz, amp: .2 + rng() * .25 } : { peak: 0, period: 12, amp: rng() * .06 };
   const platform = a('platform') === 'yes' ? .5 + rng() * .4 : rng() * .1;
   return { v: 1, model: f.industry, aud, seed, price, ans: Object.fromEntries(INTAKE.filter(q => q.o).map(q => [q.k, a(q.k)])), ch,
+    // own：玩家自己填的数值。存档里不留就无法"同一个世界再来一次"——缺了它们重跑 buildIdea 会换一套起点区间。
+    own: { mkt: n(f.mkt), pmin: n(f.pmin), pmax: n(f.pmax), churn: n(f.churn) },
     prior: JSON.parse(JSON.stringify(P)), known: JSON.parse(JSON.stringify(P)), truth, src: {}, real: {}, done: {}, running: [], evidence: [], lessons: {},
     season, platform, leadK: clamp(36 / geo(B.wtp), .04, 6), cplRef: geo(B.cpl), m0: new Date().getMonth(), metrics: { minCash: cfg.cash, firstTest: null }, stress: null };
 }

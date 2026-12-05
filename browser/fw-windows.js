@@ -22,7 +22,17 @@ function showModal() {
 function gameOver() {
   sfx('bad');
   if (S.trial && !S.trial.done) finishTrial(false, true);
-  const show = () => modal('💸 Bankrupt', `<p>${esc(S.name)} ran out of cash. That's startups: most real companies die from running out of money, not out of ideas.</p><p class="note">You reached day ${S.day} with ${S.customers} customers.</p>`, [{ t: 'Back to menu', f: showHome }], 'crisis');
+  const show = () => {
+    if (typeof FW_POSTMORTEM === 'undefined') {
+      return modal('💸 Bankrupt', `<p>${esc(S.name)} ran out of cash. That's startups: most real companies die from running out of money, not out of ideas.</p><p class="note">You reached day ${S.day} with ${S.customers} customers.</p>`, [{ t: 'Back to menu', f: showHome }], 'crisis');
+    }
+    const m = FW_POSTMORTEM.build({
+      onMenu: showHome,
+      // 同一个世界再来一次：同一个种子 → 同一批隐藏真相，但这次你已经知道它们了。
+      onReplay: () => { newProject(FW_POSTMORTEM.replayF(), { ...S.cfg }, S.preset); save(); },
+    });
+    modal(m.title, m.html, m.buttons, m.tone);
+  };
   // 破产先演一出"熄灯"：灯暗、屏幕熄灭、镜头推近，然后才弹复盘（3D 层缺席时直接弹）
   if (typeof lightsOut === 'function') lightsOut(show); else show();
 }
