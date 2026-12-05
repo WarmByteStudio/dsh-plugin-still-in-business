@@ -135,7 +135,7 @@ const frontDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'browse
 export const frontFiles = new Set([
   'fw.html', 'fw-adapter.js', 'fw-citizens.js', 'fw-config.js', 'fw-content-mentor.js', 'fw-economy.js',
   'fw-features.js', 'fw-title-slots.js', 'fw-grid.js', 'fw-hud-menus.js', 'fw-i18n.js', 'fw-idea-career.js', 'fw-loop.js',
-  'fw-operating-model.js', 'fw-scene3d.js', 'fw-server-state.js', 'fw-shell.css',
+  'fw-operating-model.js', 'fw-postmortem.js', 'fw-scene3d.js', 'fw-scene-market.js', 'fw-server-state.js', 'fw-shell.css',
   'fw-sim-world.js', 'fw-sound.js', 'fw-state.js', 'fw-three.min.js', 'fw-windows.js',
 ]);
 const frontTypes = {'.css': 'text/css; charset=utf-8', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8'};
