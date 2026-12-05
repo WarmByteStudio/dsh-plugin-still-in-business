@@ -427,7 +427,7 @@ function frame(now) {
         ball.position.set(x, .82 + Math.abs(Math.sin(k * Math.PI * 2)) * .4, z);
       } else ball.position.y = -5;
     });
-    if (S && !tUp) { syncChars(); actors.forEach(a => a.mesh && updateChar(a, t, real)); overlays(); streetTick(t, real); fxTick(t, real); }
+    if (S && !tUp) { syncChars(); actors.forEach(a => a.mesh && updateChar(a, t, real)); overlays(); streetTick(t, real); fxTick(t, real); if (typeof FW_SCENE_MARKET !== 'undefined') FW_SCENE_MARKET.tick(t, real); }
     if (street) street.g.visible = !tUp;
     // shadows refresh every other frame: about half the GPU work, invisible at 60 fps
     gl.shadowMap.autoUpdate = false; shadowTick = (shadowTick + 1) % 2; if (shadowTick === 0 || worldDirty) gl.shadowMap.needsUpdate = true;
