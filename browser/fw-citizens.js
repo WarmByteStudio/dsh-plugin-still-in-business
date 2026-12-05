@@ -130,10 +130,37 @@ function citLeave(st, n, f) {
     c.state = 'left'; c.leftDay = S.day;
     const tail = citTail(c);
     st.exp.churn++;
+    st.exp.shown = (st.exp.shown || 0) + 1;   // 最小仪器：named 离场的理由展示（toast+feed 同帧发出，计 1 次）
     if (typeof post === 'function') post(citFeedText(c, S.name), 'neg', c.name, c.av);
     if (typeof toast === 'function') toast(`🚪 <b>@${esc(c.name)}</b> cancelled — ${tail}`, 'bad');
     if (typeof log === 'function') log(`🚪 <b>@${esc(c.name)}</b> cancelled — ${tail}`);
   }
+}
+
+// 最小仪器（D2-a）：只读账本 diff，检测「离场后 3 天内是否针对归因因子行动」。
+// 不碰骰子、不改存档（与名册同键）。动作定义：调价 / 发版 / 跑营销（对手因子的应对）/ 调整支持人力。
+// 快照每经一次 daySync 更新一次——即判定窗口按经营日推进，不按真实时间。
+function citFactorActions(st) {
+  const cur = { price: S.price, version: S.version || 0, campaigns: S.campaigns || 0, supportN: (S.staff || []).filter(e => e.role === 'support').length };
+  const snap = st.factorsSnap;
+  st.factorsSnap = cur;
+  if (!snap) return;
+  const acts = [];
+  if (cur.price !== snap.price) acts.push('price');
+  if (cur.version > snap.version) acts.push('quality');
+  if (cur.campaigns > snap.campaigns) acts.push('rival');
+  if (cur.supportN !== snap.supportN) acts.push('support');
+  if (!acts.length) return;
+  let acted = 0;
+  for (const c of st.roster) {
+    if (c.state === 'left' && c.gripe && c.gripe !== 'generic' && acts.includes(c.gripe)
+      && S.day - c.leftDay >= 0 && S.day - c.leftDay <= 3) {
+      acted++;
+      st.exp.actions = (st.exp.actions || []).slice(-19);
+      st.exp.actions.push({ d: S.day, factor: c.gripe });
+    }
+  }
+  if (acted) st.exp.acted = (st.exp.acted || 0) + acted;
 }
 
 // 日结同步：满意度 EMA 更新 → 本日进人/走人 → 补齐 adopted（中途开启实验/读档时的历史客户）。
@@ -142,6 +169,7 @@ function citLeave(st, n, f) {
 function citDaySync(won, churned) {
   if (!citOn() || !S) return;
   const st = citLoad(); if (!st) return;
+  citFactorActions(st);   // 最小仪器：先做因子 diff（快照更新到本日），再跑满意度与进离场
   const f = citFactors(S);
   for (const c of citCustomers(st)) {
     const { u, parts } = citUtility(c, f);
@@ -182,4 +210,13 @@ const FW_CITIZENS = {
   voiceFor: citVoiceFor,
   stats() { if (!citOn()) return null; const st = citLoad(); return st ? { ...st.exp, named: citCustomers(st).length, left: st.roster.filter(c => c.state === 'left').length } : null; },
   roster() { if (!citOn()) return null; const st = citLoad(); return st ? st.roster.map(c => ({ name: c.name, state: c.state, sat: +c.sat.toFixed(2), gripe: c.gripe, joined: c.joined, leftDay: c.leftDay })) : null; },
+  // 最小仪器：走出门的离场演出计数（fw-scene-market.js spawn 时调用，typeof 守卫）
+  markWalk() { if (!citOn() || !S) return; const st = citLoad(); if (st) { st.exp.walked = (st.exp.walked || 0) + 1; citSave(st); } },
+  // 复盘导出携带：一行判据读数（英文源串走词典模板；读不到就返回 null，复盘处自行省略）
+  abLine() {
+    if (!citOn() || !S) return null;
+    const st = citLoad(); if (!st) return null;
+    const e = st.exp, named = citCustomers(st).length;
+    return `${e.shown || 0}/${e.churn || 0} leave reasons shown · ${e.acted || 0} follow-up actions · ${e.walked || 0} walked out · ${named} named customers now`;
+  },
 };

@@ -26,7 +26,7 @@ function boot({ S, search } = {}) {
   return { ...api, calls, store, mem };
 }
 
-const freshS = over => ({ id: 't' + Math.random().toString(36).slice(2, 7), day: 5, customers: 0, price: 100, quality: 80, coverage: 1, street: null, ...over });
+const freshS = over => ({ id: 't' + Math.random().toString(36).slice(2, 7), day: 5, customers: 0, price: 100, quality: 80, coverage: 1, street: null, version: 0, campaigns: 0, staff: [], ...over });
 
 test('名册确定性：同一种子生成同一批市民，20 人且字段在约定区间', () => {
   const a = boot().makeRoster('pabc'), b = boot().makeRoster('pabc'), c = boot().makeRoster('pxyz');
@@ -77,8 +77,7 @@ test('日结同步：自助进人以市民身份发帖，流失归因到满意�
   assert.equal(stats.named, 2);
 });
 
-test('双重计数防护：won 进人后 adopt 不得重复转正同一批客户', () => {
-  const S = freshS({ day: 3, customers: 5 });   // 真实流程：账本已含新客
+test('双重计数防护：won 进人后 adopt 不得重复转正同一批客户', () => {  const S = freshS({ day: 3, customers: 5 });   // 真实流程：账本已含新客
   const { FW_CITIZENS } = boot({ S });
   FW_CITIZENS.daySync(5, 0);
   const named = FW_CITIZENS.roster().filter(p => p.state === 'customer').length;
@@ -134,3 +133,52 @@ test('A/B 开关：citizens=0 时整层休眠（不发帖、不进人、voiceFor
   assert.equal(FW_CITIZENS.voiceFor('price'), null);
   assert.equal(FW_CITIZENS.roster(), null);
 });
+
+test('最小仪器：named 离场计 shown，走出门计 walked', () => {
+  const S = freshS({ day: 5, customers: 3 });
+  const { FW_CITIZENS } = boot({ S });
+  FW_CITIZENS.daySync(3, 0);
+  S.price = 300; S.day = 6; S.customers = 2;
+  FW_CITIZENS.daySync(0, 1);   // 1 人因价格离场（toast+feed 各发一次，shown 计 1）
+  const stats = FW_CITIZENS.stats();
+  assert.equal(stats.shown, 1);
+  assert.equal(stats.churn, 1);
+  FW_CITIZENS.markWalk();      // scene-market 走出门演出
+  FW_CITIZENS.markWalk();
+  assert.equal(FW_CITIZENS.stats().walked, 2);
+  assert.ok(FW_CITIZENS.abLine().includes('1/1 leave reasons shown'), 'abLine 读数串: ' + FW_CITIZENS.abLine());
+  assert.ok(FW_CITIZENS.abLine().includes('2 walked out'));
+});
+
+test('最小仪器：离场后 3 天内针对归因因子行动记 acted，超窗或因子不符不记', () => {
+  const S = freshS({ day: 5, customers: 3, staff: [] });
+  const { FW_CITIZENS } = boot({ S });
+  FW_CITIZENS.daySync(3, 0);
+  S.price = 300; S.day = 6; S.customers = 2;
+  FW_CITIZENS.daySync(0, 1);   // 价格因子离场 1 人
+  assert.equal(FW_CITIZENS.stats().acted, undefined, '离场当日的 diff 不算行动（快照刚建/更新）');
+  S.price = 250; S.day = 8;    // 离场后 2 天：调价 → price 因子命中窗口
+  FW_CITIZENS.daySync(0, 0);
+  assert.equal(FW_CITIZENS.stats().acted, 1);
+  assert.deepEqual(FW_CITIZENS.stats().actions, [{ d: 8, factor: 'price' }]);
+  S.day = 12;                  // 窗口外（>3 天）再调价：不再计
+  FW_CITIZENS.daySync(0, 0);
+  assert.equal(FW_CITIZENS.stats().acted, 1);
+});
+
+test('最小仪器：旧数据兼容——exp 无 shown/acted/factorsSnap 时不抛错，读数正常', () => {
+  const S = freshS({ day: 5, customers: 3 });
+  const { FW_CITIZENS, store } = boot({ S });
+  FW_CITIZENS.daySync(3, 0);   // 建名册+进人
+  const key = 'fw-citizens-' + S.id;
+  const st = store.get(key);   // 手工回滚成 v0 旧格式：剥掉仪器字段
+  st.exp = { joins: st.exp.joins, churn: st.exp.churn, adopt: st.exp.adopt };
+  delete st.factorsSnap;
+  store.set(key, st);
+  assert.doesNotThrow(() => FW_CITIZENS.stats(), '旧格式 stats 不抛错');
+  FW_CITIZENS.daySync(0, 0);   // 旧格式走 daySync（因子快照缺失→只建快照不判行动）
+  FW_CITIZENS.markWalk();
+  assert.equal(FW_CITIZENS.stats().walked, 1);
+  assert.equal(FW_CITIZENS.stats().shown, undefined, '旧格式的 shown 保持缺失直到新事件发生');
+});
+

@@ -29,6 +29,7 @@ const FW_SCENE_MARKET = (() => {
     const dir = i % 2 ? 1 : -1, x = RW / 2 + dir * (.6 + i * .7), z = front + (i % 2 ? .25 : -.25);
     const m = streetChar({ name: c.name }, x, street.gy, z);
     m.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+    if (typeof FW_CITIZENS !== 'undefined' && FW_CITIZENS.markWalk) FW_CITIZENS.markWalk();   // 最小仪器：走出门演出计数
     const fl = { x, z, h: 2.2, text: tr(REASON[c.gripe] || REASON.generic), color: '#e0573f', t: 9 };
     floats.push(fl);
     leavers.push({ m, x, z, dir, ph: i * 1.7, fl, gone: false });

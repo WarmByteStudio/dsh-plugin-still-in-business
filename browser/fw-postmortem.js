@@ -62,9 +62,13 @@ const FW_POSTMORTEM = (() => {
     if (!left.length) return '<p class="note">No named customer left. The ones who churned stayed anonymous.</p>';
     const by = {};
     left.forEach(c => { const k = c.gripe || 'generic'; (by[k] ||= []).push(c); });
+    // 最小仪器读数（D2-a）：判据观测行随复盘导出，玩家截图即可回传访谈
+    const ab = typeof FW_CITIZENS.abLine === 'function' ? FW_CITIZENS.abLine() : null;
+    const abNote = ab ? `<p class="note">${ab}</p>` : '';
     const LABEL = { price: '💸 Price', quality: '🐛 Quality', support: '🎧 Support', rival: '⚔️ A rival', generic: '🌱 Life moved on' };
     return Object.entries(by).sort((a, b) => b[1].length - a[1].length)
-      .map(([k, cs]) => `<div class="award"><span class="ai">${cs.length}</span><div><b>${LABEL[k] || k}</b><br>${cs.map(c => '@' + esc(c.name)).join(', ')}</div></div>`).join('');
+      .map(([k, cs]) => `<div class="award"><span class="ai">${cs.length}</span><div><b>${LABEL[k] || k}</b><br>${cs.map(c => '@' + esc(c.name)).join(', ')}</div></div>`).join('')
+      + abNote;
   }
 
   // 下一步：教训清单。
