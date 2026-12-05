@@ -583,9 +583,10 @@ function buildWorld(st) {
   const wallGroup = test => { const g = new THREE.Group(); world.add(g); walls.push({ g, test }); return g; };
   const back = wallGroup(() => camera.position.z < 0);
   box(back, W + 2 * T, H, T, wallC, W / 2, 0, -T / 2); box(back, W + 2 * T, .12, T + .04, TRIM, W / 2, H, -T / 2);
+  if (!winMat) winMat = new THREE.MeshBasicMaterial({ color: WIN_DAY.clone() });   // 独立材质：昼夜只染窗玻璃，不染街景玻璃门
   for (let x = 1; x + 2 <= W - 1; x += 4) {
     box(back, 2, 1.12, .05, '#252839', x + 1, .85, .025, false);
-    box(back, 1.84, .98, .02, basic('#bfe7ff'), x + 1, .92, .055, false);
+    box(back, 1.84, .98, .02, winMat, x + 1, .92, .055, false);
     box(back, .06, .98, .03, '#252839', x + 1, .92, .06, false);
   }
   const ct = canvasTex(64, 64, () => { }, false);
@@ -757,7 +758,14 @@ function makeFurn(k, fid, f) {
       cyl(g, .24, .38, '#b5653c', 0, 0, 0); cyl(g, .27, .06, '#c87849', 0, .36, 0);
       rbox(g, .42, .38, .42, .14, '#2f8f4e', 0, .45, 0); rbox(g, .3, .3, .3, .11, '#46b56a', .05, .8, -.03); rbox(g, .2, .22, .2, .08, '#3aa35c', -.12, .72, .12);
       break;
-    case 'lamp': cyl(g, .2, .05, '#2d2f36', 0, 0, 0); cyl(g, .03, 1.45, '#2d2f36', 0, .05, 0); mesh(CONE, g, .5, .32, .5, basic('#ffe7a8'), 0, 1.4, 0, false); break;
+    case 'lamp':
+      cyl(g, .2, .05, '#2d2f36', 0, 0, 0); cyl(g, .03, 1.45, '#2d2f36', 0, .05, 0);
+      if (!lampMat) lampMat = new THREE.MeshBasicMaterial({ color: LAMP_OFF.clone() });
+      if (!glowMat) glowMat = new THREE.MeshBasicMaterial({ color: '#fff0c0', transparent: true, opacity: 0, depthWrite: false });
+      mesh(CONE, g, .5, .32, .5, lampMat, 0, 1.4, 0, false);
+      // 地面光晕只在真实家具上加（幽灵预览会频繁重建，不能往 owned 里塞几何）
+      if (live) { const gl = new THREE.Mesh(new THREE.CircleGeometry(1.05, 24), glowMat); gl.rotation.x = -Math.PI / 2; gl.position.y = .022; g.add(gl); owned.push(gl.geometry); }
+      break;
     case 'shelf': {
       // a hollow cabinet (back, sides, top, base, shelves) with the books set back inside, so nothing shares a surface
       const W = 1.8, Hh = 1.9, D = .4, z0 = -.25, wood = '#7f5634', dark = '#5e3d27';
@@ -1180,6 +1188,11 @@ function keyCam(dt) {
 }
 
 // ---------- light follows the working day ----------
+// 傍晚亮灯：窗玻璃与灯罩都是不受光材质（MeshBasicMaterial），改颜色就等于发光——
+// 不升级渲染器、不加光源，零迁移风险。窗与灯各用一份独立材质，避免连带染到街景玻璃门。
+let winMat = null, lampMat = null, glowMat = null;
+const WIN_DAY = new THREE.Color('#bfe7ff'), WIN_EVE = new THREE.Color('#ffd98a'), WIN_NIGHT = new THREE.Color('#2a3350');
+const LAMP_OFF = new THREE.Color('#ffe7a8'), LAMP_ON = new THREE.Color('#fff8dc');
 const tmpC = new THREE.Color(), C_MORN = new THREE.Color('#ffe2b8'), C_NOON = new THREE.Color('#fff8ec'), C_EVE = new THREE.Color('#ff9f5a');
 const SKY_EVE = new THREE.Color('#f2b68c'), SKY_NIGHT = new THREE.Color('#1d2440');
 function dayLight(min, night) {
@@ -1190,6 +1203,11 @@ function dayLight(min, night) {
   sun.position.set(RW / 2 - 26 + t * 40, 30 - Math.abs(t - .5) * 14, RD / 2 + 18);
   scene.background.copy(SKY); if (t > .7) scene.background.lerp(SKY_EVE, (t - .7) / .3 * .7); if (night > 0) scene.background.lerp(SKY_NIGHT, night);
   scene.fog.color.copy(scene.background);
+  // 房间回应天色：傍晚窗玻璃转暖黄、入夜转暗蓝；灯与地面光晕同步亮起。
+  const eve = clamp((t - .62) / .3, 0, 1), lit = clamp(eve * .9 + night * .6, 0, 1);
+  if (winMat) { winMat.color.copy(WIN_DAY).lerp(WIN_EVE, eve).lerp(WIN_NIGHT, night * .85); }
+  if (lampMat) lampMat.color.copy(LAMP_OFF).lerp(LAMP_ON, lit);
+  if (glowMat) glowMat.opacity = .34 * lit;
 }
 
 
