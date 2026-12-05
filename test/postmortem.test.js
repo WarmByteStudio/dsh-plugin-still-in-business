@@ -133,3 +133,58 @@ test('复盘不改存档：build 与 replayF 之后 S 深比较不变', () => {
   pm.replayF();
   assert.equal(JSON.stringify(S), before, '复盘必须只读');
 });
+
+// =====================================================================
+// i18n 守卫：复盘的全部用户可见串必须在 zh 词典有键（精确或 {} 模板）；
+// 模板键要对真实生成的插值串命中——前提是插值句保持单一文本节点（句中不内嵌标签，
+// 否则 TreeWalker 逐节点翻译把它切碎，模板永远匹配不上）。
+// =====================================================================
+const i18nSrc = readFileSync(new URL('../browser/fw-i18n.js', import.meta.url), 'utf8');
+
+function bootI18n() {
+  const window = { __trMiss: null };
+  const document = { documentElement: { lang: '' }, title: '' };
+  const navigator = { language: 'zh-CN' };
+  const g = {};
+  const fn = new Function('globalThis', 'window', 'document', 'navigator', 'ui', 'saveUI', 'save', 'S',
+    i18nSrc + '\n;return { I18N, tr };');
+  return fn(g, window, document, navigator, {}, () => { }, () => { }, undefined);
+}
+
+const PM_KEYS = [
+  'What was really true', 'What killed it', 'Who left, and why', 'What to take away',
+  'No assumptions to compare.', '{} more were close to what you assumed.',
+  'It explains about {}% of the gap between the futures that survived and the ones that didn\'t.',
+  'You never ran a stress test, so this is the assumption that drifted furthest from what you assumed at the start.',
+  'No named customer left. The ones who churned stayed anonymous.',
+  '💸 Price', '🐛 Quality', '🎧 Support', '⚔️ A rival', '🌱 Life moved on',
+  'No lesson was triggered. Sometimes the market is simply harsh.',
+  'Ran out of cash on day {} with {} customers.',
+  'Running out of money is the symptom. Here is what actually happened.',
+  'This project had no idea model, so there is nothing to compare against what you assumed.',
+  'You assumed {} – {}. It was {}.', 'You assumed {} – {}. It was {} — outside your range.',
+  '🔁 Same world, again',
+];
+
+test('i18n 守卫：复盘全部用户可见串在 zh 词典有键（含模板键）', () => {
+  const { I18N } = bootI18n();
+  for (const k of PM_KEYS) assert.ok(k in I18N.zh, 'zh 词典缺少复盘词条: ' + k.slice(0, 50));
+});
+
+test('i18n 命中：模板键对复盘真实生成的插值句生效', () => {
+  const { tr } = bootI18n();
+  const plain = tr('You assumed 100 – 400. It was 60.');
+  assert.ok(plain.includes('你当时以为') && plain.includes('实际是'), '常规形态模板未命中: ' + plain);
+  const outside = tr('You assumed 100 – 400. It was 60 — outside your range.');
+  assert.ok(outside.includes('超出了你的预期区间'), '区间外形态模板未命中: ' + outside);
+  const gap = tr('It explains about 49% of the gap between the futures that survived and the ones that didn\'t.');
+  assert.ok(gap.includes('大约 49%'), '解释度模板未命中: ' + gap);
+  const head = tr('Ran out of cash on day 120 with 7 customers.');
+  assert.ok(head.includes('第 120 天') && head.includes('7 个客户'), '头句模板未命中: ' + head);
+});
+
+test('i18n 结构：插值句生成处保持无内嵌标签（单一文本节点）', () => {
+  const m = src.match(/You assumed \$\{r\.A\.f\(r\.lo\)\}[^\n]*outside your range\./);
+  assert.ok(m, 'truthHTML 的插值句形态变了，请同步更新词典键与本守卫');
+  assert.ok(!/<b>/.test(m[0]), '插值句中不得内嵌 <b> 标签');
+});

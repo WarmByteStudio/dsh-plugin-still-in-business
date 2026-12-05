@@ -29,8 +29,11 @@ const FW_POSTMORTEM = (() => {
   function truthHTML() {
     const rows = truthRows();
     if (!rows.length) return '<p class="note">No assumptions to compare.</p>';
+    // 插值句必须是单个文本节点：句中内嵌 <b> 会把它切碎，模板键（{} 通配）经 TreeWalker 逐节点翻译时永远匹配不上。
     const line = r => `<div class="award${r.outside ? ' won' : ''}"><span class="ai">${r.A.ic}</span><div><b>${esc(r.A.n)}</b>`
-      + `<br>You assumed ${r.A.f(r.lo)} – ${r.A.f(r.hi)}. It was <b>${r.A.f(r.t)}</b>${r.outside ? ' — outside your range' : ''}.</div></div>`;
+      + `<br>${r.outside
+        ? `You assumed ${r.A.f(r.lo)} – ${r.A.f(r.hi)}. It was ${r.A.f(r.t)} — outside your range.`
+        : `You assumed ${r.A.f(r.lo)} – ${r.A.f(r.hi)}. It was ${r.A.f(r.t)}.`}</div></div>`;
     return rows.slice(0, 6).map(line).join('') + (rows.length > 6 ? `<p class="note">${rows.length - 6} more were close to what you assumed.</p>` : '');
   }
 
@@ -72,8 +75,10 @@ const FW_POSTMORTEM = (() => {
   }
 
   function bodyHTML() {
-    const head = `<p><b>${esc(S.name)}</b> ran out of cash on day ${S.day} with ${S.customers} customer${S.customers === 1 ? '' : 's'}. `
-      + `Running out of money is the symptom. Here is what actually happened.</p>`;
+    // 名字与两句各占独立元素：翻译按文本节点整句匹配（同 truthHTML 的注释）。
+    const head = `<p><b>${esc(S.name)}</b></p>`
+      + `<p>Ran out of cash on day ${S.day} with ${S.customers} customer${S.customers === 1 ? '' : 's'}.</p>`
+      + `<p>Running out of money is the symptom. Here is what actually happened.</p>`;
     if (!hasIdea()) return head + '<p class="note">This project had no idea model, so there is nothing to compare against what you assumed.</p>';
     return head
       + '<div class="cat">What was really true</div>' + truthHTML()
