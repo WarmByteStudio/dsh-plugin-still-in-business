@@ -133,7 +133,7 @@ async function readBody(request) {
 // 远程运行时桥，未启用时前端走本地引擎。
 const frontDir = path.join(path.dirname(fileURLToPath(import.meta.url)), 'browser');
 export const frontFiles = new Set([
-  'fw.html', 'fw-adapter.js', 'fw-config.js', 'fw-content-mentor.js', 'fw-economy.js',
+  'fw.html', 'fw-adapter.js', 'fw-citizens.js', 'fw-config.js', 'fw-content-mentor.js', 'fw-economy.js',
   'fw-features.js', 'fw-title-slots.js', 'fw-grid.js', 'fw-hud-menus.js', 'fw-i18n.js', 'fw-idea-career.js', 'fw-loop.js',
   'fw-operating-model.js', 'fw-scene3d.js', 'fw-server-state.js', 'fw-shell.css',
   'fw-sim-world.js', 'fw-sound.js', 'fw-state.js', 'fw-three.min.js', 'fw-windows.js',

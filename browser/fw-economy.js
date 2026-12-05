@@ -59,6 +59,7 @@ const canMove = () => { const N = nextOffice(); return !!N && N.req.every(([k, n
 function newCustomer(a) {
   S.customers++; sfx('coin');
   if (a) { a.say('🤝 New customer!', 2); floatText(a, '+' + money(S.price) + '/mo', '#3fbf8a'); if (typeof cheerActors === 'function') cheerActors(a, 1); }
+  if (typeof FW_CITIZENS !== 'undefined' && FW_CITIZENS.on()) FW_CITIZENS.join(1);   // 活体市场：named 客户进人（叙事层）
   milestone();
 }
 function checkRelease(a) {
@@ -131,6 +132,7 @@ function endDay() {
   }
   S.staff.forEach(e => e.energy = Math.min(100, e.energy + 70));
   log(`📅 Day ${S.day}: ${money(acc.rev)} revenue · ${money(-(acc.cogs + acc.sal + acc.rent + acc.mkt + acc.loan + acc.tax))} costs · ${won ? `+${won} self-serve · ` : ''}${churned ? `−${churned} churned` : 'no churn'}.`);
+  if (typeof FW_CITIZENS !== 'undefined' && FW_CITIZENS.on()) FW_CITIZENS.daySync(won, churned);   // 活体市场：满意度日更 + 流失归因（叙事层，只读账本）
   checkChallenge(true);
   // bankruptcy
   if (S.cash < 0) {

@@ -249,23 +249,28 @@ function collectPick(a) {
 // Buzz feed: what customers say. It doubles as a hint system (price, quality, support).
 const HANDLES = ['maria_c', 'devdan', 'startup_sara', 'leo.makes', 'cafe_owner', 'techbro99', 'ana.ux', 'growthguy', 'kenji_codes', 'lu_designs', 'paulo_b', 'zoe.reads'];
 const AVATARS = ['🧑', '👩', '👨‍💻', '👩‍💼', '🧔', '👵', '🧑‍🎨', '👨‍🍳'];
-function post(text, mood = '') {
+function post(text, mood = '', who, av) {   // who/av：具名发帖（活体市场市民），缺省回退匿名 handle
   if (!S) return;
-  S.feed.unshift({ who: pick(HANDLES), av: pick(AVATARS), text: text.replace(/\{P\}/g, S.name).replace('{V}', I().ver(S.version)).replace('{PRICE}', money(S.price)), mood, d: S.day });
+  S.feed.unshift({ who: who || pick(HANDLES), av: av || pick(AVATARS), text: text.replace(/\{P\}/g, S.name).replace('{V}', I().ver(S.version)).replace('{PRICE}', money(S.price)), mood, d: S.day });
   S.feed.length = Math.min(S.feed.length, 6); renderFeed();
 }
 function autoPost() {
   const f = fairPrice(), opts = [];
-  if (S.customers === 0) opts.push(['Waiting for {P} to launch. Looks interesting 👀', '']);
-  if (S.price > f * 1.25) opts.push(['I like {P}, but {PRICE} a month? 😬', 'neg']);
-  if (S.price < f * .7 && S.customers > 0) opts.push(['{P} is a steal at {PRICE} 🤑', 'pos']);
-  if (S.quality >= 60) opts.push(['{P} just works. Recommending it to everyone ✨', 'pos']);
-  if (S.quality < 30 && S.customers > 0) opts.push(['{P} has potential but it\'s still buggy 🐛', 'neg']);
-  if (S.coverage < .6 && S.customers > 5) opts.push(['Still waiting for {P} support to answer me… 😤', 'neg']);
-  if (S.sat > .8 && S.customers > 5) opts.push(['Support at {P} answered in 5 minutes 💜', 'pos']);
-  if (S.buzz > 40) opts.push(['Everyone at work is talking about {P} 🔥', 'pos']);
-  if (S.customers > 0) opts.push(['Just signed up for {P}. Let\'s see 🤞', ''], [pick(IND_INFO[S.industry].posts), S.sat > .6 ? 'pos' : '']);
-  if (opts.length) post(...pick(opts));
+  // 第三位是因子标签：开活体市场时把这条动态挂到对应因子最差/最好的 named 客户名下（fw-citizens.js）
+  if (S.customers === 0) opts.push(['Waiting for {P} to launch. Looks interesting 👀', '', '']);
+  if (S.price > f * 1.25) opts.push(['I like {P}, but {PRICE} a month? 😬', 'neg', 'price']);
+  if (S.price < f * .7 && S.customers > 0) opts.push(['{P} is a steal at {PRICE} 🤑', 'pos', 'praise-price']);
+  if (S.quality >= 60) opts.push(['{P} just works. Recommending it to everyone ✨', 'pos', 'praise-quality']);
+  if (S.quality < 30 && S.customers > 0) opts.push(['{P} has potential but it\'s still buggy 🐛', 'neg', 'quality']);
+  if (S.coverage < .6 && S.customers > 5) opts.push(['Still waiting for {P} support to answer me… 😤', 'neg', 'support']);
+  if (S.sat > .8 && S.customers > 5) opts.push(['Support at {P} answered in 5 minutes 💜', 'pos', 'praise-support']);
+  if (S.buzz > 40) opts.push(['Everyone at work is talking about {P} 🔥', 'pos', '']);
+  if (S.customers > 0) opts.push(['Just signed up for {P}. Let\'s see 🤞', '', ''], [pick(IND_INFO[S.industry].posts), S.sat > .6 ? 'pos' : '', '']);
+  if (opts.length) {
+    const [text, mood, kind] = pick(opts);
+    const c = typeof FW_CITIZENS !== 'undefined' ? FW_CITIZENS.voiceFor(kind) : null;
+    post(text, mood, c && c.name, c && c.av);
+  }
 }
 const feedBox = document.getElementById('feedb');
 function renderFeed() {
