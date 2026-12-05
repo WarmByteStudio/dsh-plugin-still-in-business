@@ -510,6 +510,10 @@ const FWUI = (() => {
         officeIndex: S ? S.office : (menuSt ? menuSt.office : 0),
         buzz: S ? S.buzz : 0,
         hist: active && active.hist ? active.hist.slice(-12) : [],
+        // 「你还不知道的事」：隐藏真相模型的存在与压力测试结果。白板读它画 100 futures 分布，
+        // 走投影而不是直读 S.idea，服务端模式与将来的 2D 表面才能共用同一组信号。
+        hasIdea: !!(S && S.idea),
+        stress: S && S.idea && S.idea.stress ? S.idea.stress : null,
         streetEvent: activeEvent,
         activeCampaigns,
         isLiveWorld: st => !!S && st === S,

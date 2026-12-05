@@ -626,7 +626,7 @@ function buildWorld(st) {
   const dm = new THREE.MeshBasicMaterial({ color: '#2fa66d', transparent: true, opacity: .45, depthWrite: false }); owned.push(dm);
   dyn.doorMark = plane(world, .9, .9, dm, door[0] + .5, door[1] + .5, .025);
   // furniture
-  if (st.furn.some(f => f.k === 'board')) dyn.board = { t: canvasTex(256, 140, () => { }, false), sig: null };
+  if (st.furn.some(f => f.k === 'board')) dyn.board = { t: canvasTex(512, 280, () => { }, false), sig: null };
   for (const f of st.furn) {
     if (st === S && build.hold && !build.isNew && f.id === build.hold.id) continue;
     const g = makeFurn(f.k, f.id, f); placeFurn(g, f); world.add(g); furnGroups.push(g);
@@ -817,18 +817,48 @@ function makeFurn(k, fid, f) {
   }
   return g;
 }
+// 白板演「你还不知道的事」：跑过压力测试就画 100 futures 的分布（死局那根红色），
+// 旁边一张便利贴写龙卷风图排第一的假设；没跑过就只画一个大问号。
+// 没有 idea 模型（纯行业预设）或 ?board=mrr 时退回原来的 MRR 折线。
+// 贴图分辨率是 512×280：世界尺寸不变，像素翻四倍，拉近看不糊。
 function drawBoard() {
   const b = dyn.board; if (!b) return;
   const sceneView = typeof FWUI !== 'undefined' ? FWUI.scene() : null;
-  const hs = sceneView ? sceneView.hist : (S || MENU_ST).hist.slice(-12), sig = hs.join(',');
+  const hs = sceneView ? sceneView.hist : (S || MENU_ST).hist.slice(-12);
+  const stress = sceneView ? sceneView.stress : null, hasIdea = sceneView ? sceneView.hasIdea : false;
+  const forceMrr = typeof location !== 'undefined' && /[?&]board=mrr/.test(location.search);
+  const mode = !hasIdea || forceMrr ? 'mrr' : stress && stress.hist ? 'futures' : 'unknown';
+  const tor = stress && stress.tornado && stress.tornado.length ? stress.tornado[0] : null;
+  const sig = mode + '|' + hs.join(',') + '|' + (stress ? stress.day + ':' + stress.months + ':' + stress.runs : '') + '|' + (tor ? tor.k + tor.rho : '');
   if (sig === b.sig) return; b.sig = sig;
   const { c, g } = b.t.userData, w = c.width, h = c.height;
   g.fillStyle = '#fbfbf7'; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#1f2a44'; g.font = '700 18px Nunito, sans-serif'; g.fillText(tr('MRR'), 12, 24);
-  if (hs.length > 1) {
-    const mx = Math.max(...hs, 1); g.strokeStyle = '#3fbf8a'; g.lineWidth = 5; g.lineJoin = 'round'; g.beginPath();
-    hs.forEach((v, i) => { const px = 20 + i / (hs.length - 1) * (w - 40), py = h - 14 - v / mx * (h - 44); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke();
-  } else { g.fillStyle = '#ffd27e'; g.fillRect(50, 50, 70, 22); g.fillStyle = '#ff9ab8'; g.fillRect(130, 64, 60, 22); }
+  g.fillStyle = '#1f2a44'; g.textBaseline = 'alphabetic';
+  if (mode === 'mrr') {
+    g.font = '700 36px Nunito, sans-serif'; g.fillText(tr('MRR'), 24, 48);
+    if (hs.length > 1) {
+      const mx = Math.max(...hs, 1); g.strokeStyle = '#3fbf8a'; g.lineWidth = 10; g.lineJoin = 'round'; g.beginPath();
+      hs.forEach((v, i) => { const px = 40 + i / (hs.length - 1) * (w - 80), py = h - 28 - v / mx * (h - 88); i ? g.lineTo(px, py) : g.moveTo(px, py); }); g.stroke();
+    } else { g.fillStyle = '#ffd27e'; g.fillRect(100, 100, 140, 44); g.fillStyle = '#ff9ab8'; g.fillRect(260, 128, 120, 44); }
+  } else if (mode === 'unknown') {
+    g.font = '700 30px Nunito, sans-serif'; g.fillText(tr('What could go wrong?'), 24, 52);
+    g.fillStyle = '#c9ccd3'; g.font = '900 150px Nunito, sans-serif'; g.textAlign = 'center'; g.fillText('?', w / 2, h - 34); g.textAlign = 'left';
+    g.fillStyle = '#66708a'; g.font = '700 24px Nunito, sans-serif'; g.fillText(tr('Run 100 futures'), 24, h - 24);
+  } else {
+    g.font = '700 26px Nunito, sans-serif'; g.fillText(tr('Stress test ({} months, {} worlds)').replace('{}', stress.months).replace('{}', stress.runs), 24, 44);
+    const n = stress.hist.length, bx = 24, bw = (w - 48) / n, hm = Math.max(...stress.hist, 1), top = 62, bot = h - 46;
+    stress.hist.forEach((v, i) => { g.fillStyle = i === 0 ? '#e0573f' : '#2f7de1'; const bh = v / hm * (bot - top); g.fillRect(bx + i * bw + 3, bot - bh, bw - 6, Math.max(bh, 3)); });
+    g.fillStyle = '#66708a'; g.font = '700 22px Nunito, sans-serif';
+    g.fillText(money(0), 24, h - 18); g.textAlign = 'right'; g.fillText(money(stress.mx), w - 24, h - 18); g.textAlign = 'left';
+    if (tor && typeof ASSUME !== 'undefined' && ASSUME[tor.k]) {   // 便利贴：龙卷风图排第一的假设
+      const A = ASSUME[tor.k], nw = 150, nh = 62, nx = w - nw - 20, ny = 54;
+      g.fillStyle = '#ffe27e'; g.fillRect(nx, ny, nw, nh);
+      g.fillStyle = '#1f2a44'; g.font = '800 22px Nunito, sans-serif'; g.textAlign = 'center';
+      g.fillText(A.ic + ' ' + tr(A.n).slice(0, 12), nx + nw / 2, ny + 28);
+      g.fillStyle = '#66708a'; g.font = '700 18px Nunito, sans-serif'; g.fillText(Math.round(tor.rho * tor.rho * 100) + '%', nx + nw / 2, ny + 50);
+      g.textAlign = 'left';
+    }
+  }
   b.t.needsUpdate = true;
 }
 function drawClock(min) {
@@ -1087,7 +1117,10 @@ function clickAt(e) {
   }
   if (deskPick != null) return finishDeskPick(furnAt(e.clientX, e.clientY));
   const a = actorAt(e.clientX, e.clientY);
-  if (a) { if (a.emp.visitor) toast(`🕴️ A partner from ${esc(a.emp.firm)} is touring your office.`); else selectPerson(a.emp.id); }
+  if (a) { if (a.emp.visitor) toast(`🕴️ A partner from ${esc(a.emp.firm)} is touring your office.`); else selectPerson(a.emp.id); return; }
+  // 点白板 = 打开验证窗口里的压力测试。白板演的是「你还不知道的事」，看到就得能立刻去测。
+  const f = furnAt(e.clientX, e.clientY);
+  if (f && f.k === 'board' && typeof openWin === 'function') openWin('validate');
 }
 if (gl) {
   const cv = gl.domElement, ptrs = new Map(); let drag = null;
