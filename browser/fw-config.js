@@ -118,8 +118,17 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+// 货币口径：内部数值一律人民币（¥）。非中文语言按固定汇率 6.66 显示美元——
+// 全部内部金额常量除以 6.66 都是整数美元（胜利线 66600000→$10M、里程碑 13320→$2k、grant 199800→$30k），
+// 所以英文源串与 es/pt/fr/de 词典里既有的 $ 数字无需改动，只要 money() 按语言给出对应符号与量纲。
+// 表现与输入两侧必须成对换算：money() 只管显示，curIn/curOut 管输入框，否则英文用户输入 25 会被当成 ¥25 入账。
+const FX_USD = 6.66;
+const useUSD = () => { try { return typeof LANG !== 'undefined' && LANG !== 'zh'; } catch { return false; } };
+const curIn = v => useUSD() ? v / FX_USD : v;    // 内部值 → 界面与输入框显示值
+const curOut = v => useUSD() ? v * FX_USD : v;   // 输入框输入值 → 内部值
+const curSym = () => useUSD() ? '$' : '¥';
 const money = n => {
-  const a = Math.abs(n), s = n < 0 ? '−¥' : '¥';
+  const a = Math.abs(curIn(n)), s = (n < 0 ? '−' : '') + curSym();
   if (a >= 1e9) return s + (a / 1e9).toFixed(2) + 'B';
   if (a >= 1e6) return s + (a / 1e6).toFixed(2) + 'M';
   if (a >= 1e4) return s + (a / 1e3).toFixed(1) + 'k';

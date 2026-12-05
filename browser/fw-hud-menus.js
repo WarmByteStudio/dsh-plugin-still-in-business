@@ -600,7 +600,7 @@ function settingsHTML(c) {
     const v = c[k], sm = help ? `<small>${help}</small>` : '', id = 'cfg-' + k;
     if (type === 'check') return `<label class="s chk"><input type="checkbox" id="${id}" data-cfg="${k}" ${v ? 'checked' : ''}><span>${l}${sm}</span></label>`;
     if (type === 'select') return `<label class="s"><span>${l}</span><select id="${id}" data-cfg="${k}">${o.map(([ov, ol]) => `<option value="${ov}" ${String(ov) === String(v) ? 'selected' : ''}>${ol}</option>`).join('')}</select>${sm}</label>`;
-    if (type === 'number') return `<label class="s"><span>${l}</span><input type="number" id="${id}" data-cfg="${k}" min="${o[0]}" max="${o[1]}" step="${o[2]}" value="${v}">${sm}</label>`;
+    if (type === 'number') return `<label class="s"><span>${l}</span><input type="number" id="${id}" data-cfg="${k}" min="${k === 'cash' ? curIn(o[0]) : o[0]}" max="${k === 'cash' ? curIn(o[1]) : o[1]}" step="${k === 'cash' ? curIn(o[2]) : o[2]}" value="${k === 'cash' ? curIn(v) : v}">${sm}</label>`;
     return `<label class="s"><span>${l}: <b data-rv="${k}">×${v}</b></span><input type="range" id="${id}" data-cfg="${k}" min="${o[0]}" max="${o[1]}" step="${o[2]}" value="${v}">${sm}</label>`;
   }).join('') + '</div>';
 }
@@ -610,7 +610,7 @@ function readCfg(form) {
     const k = el.dataset.cfg;
     c[k] = el.type === 'checkbox' ? el.checked : (k === 'country' || k === 'events') ? el.value : +el.value;
   });
-  c.cash = clamp(c.cash || 6660, 6660, 3330000); c.grace = clamp(Math.round(c.grace || 0), 0, 30);
+  c.cash = clamp(curOut(c.cash) || 6660, 6660, 3330000); c.grace = clamp(Math.round(c.grace || 0), 0, 30);
   return c;
 }
 function showHome() {
@@ -715,7 +715,7 @@ function wireNewForm(nf) {
   };
   const prefill = () => {
     const ind = nf.querySelector('[name=industry]').value, aud = nf.querySelector('[name=aud]:checked').value, B = BENCH[ind + '-' + aud];
-    if (!price.dataset.touched) price.value = Math.round(geo(B.wtp));
+    if (!price.dataset.touched) price.value = Math.round(curIn(geo(B.wtp)));
     nf.querySelector('#wz-unit').textContent = `(USD ${INDUSTRIES[ind].unit}; typical: ${money(B.wtp[0])} – ${money(B.wtp[1])})`;
     nf.querySelector('.wz-name').textContent = nf.querySelector('[name=name]').value.trim() || 'your idea';
   };
@@ -743,6 +743,8 @@ function wireNewForm(nf) {
     const fd = new FormData(nf), f = Object.fromEntries(fd);
     f.ch = fd.getAll('ch'); f.look = nf.look;
     f.name = (f.name || '').trim() || nf.querySelector('[name=name]').placeholder.replace(/^e\.g\. /, '');
+    // 金额输入框按当前语言显示，提交时换算回内部口径（人民币），否则英文用户输入的 25 会被当成 ¥25。
+    ['price', 'pmin', 'pmax'].forEach(k => { if (f[k] !== '' && f[k] != null) f[k] = curOut(+f[k]); });
     if (f.profile === 'player') { f.pitch = f.problem = f.customer = ''; }
     ui.profile = f.profile; saveUI();
     newProject(f, readCfg(nf), f.preset); save();

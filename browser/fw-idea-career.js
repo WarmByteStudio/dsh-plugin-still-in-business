@@ -213,7 +213,8 @@ function campaignStudio(pre = {}) {
     const g = id => document.getElementById(id), ch = g('mk-ch').value, M = MKCH[ch], [lo, hi] = M.days;
     const days = clamp(Math.round(+g('mk-days').value || M.days[2]), lo, hi), bud = Math.max(1, Math.round(+g('mk-bud').value || 1));
     const c = { ch, aud: g('mk-aud').value, tone: g('mk-tone').value, head: g('mk-head').value.trim(), name: g('mk-name').value.trim() || M.n.replace(/^\S+\s/, ''), days, age: 0, bold: 1 };
-    if (M.people) c.n = Math.min(8, bud); else c.perDay = bud;
+    // 按人头计费的渠道（街头推广员）输入的是人数，不换算；其余渠道输入的是金额，换算回内部口径。
+    if (M.people) c.n = Math.min(8, bud); else c.perDay = Math.max(1, Math.round(curOut(bud)));
     return c;
   };
   modal('📣 New campaign', html, [{ t: 'Launch campaign', f() {
@@ -228,7 +229,7 @@ function campaignStudio(pre = {}) {
       const M = MKCH[g('mk-ch').value];
       g('mk-chd').textContent = M.desc;
       g('mk-budl').textContent = M.people ? 'Promoters (up to 8)' : M.daily ? 'Budget per day ($)' : 'Cost per day ($)';
-      g('mk-bud').value = M.people ? 2 : Math.round(M.bud * (1 + S.office * .6));
+      g('mk-bud').value = M.people ? 2 : Math.max(1, Math.round(curIn(M.bud * (1 + S.office * .6))));
       g('mk-days').value = M.days[2]; g('mk-days').min = M.days[0]; g('mk-days').max = M.days[1];
     };
     const est = () => {
@@ -452,7 +453,7 @@ function stressHTML() {
   const btns = `<div class="lk-opts">${[6, 12, 24].map(m => `<button class="chip" data-act="stress" data-mo="${m}">▶ ${m} months</button>`).join('')}</div>`;
   if (!s) return `<p class="note" style="margin-top:0">Runs your current plan (team, price, campaigns) forward in 100 possible worlds, drawn from what you know now. The less you know, the wider the outcomes.</p>${btns}`;
   const w = 280, bh = 46, bw = w / 10, hm = Math.max(...s.hist, 1);
-  const svg = `<svg viewBox="0 0 ${w} ${bh + 14}" width="100%" height="${bh + 14}" role="img" aria-label="Distribution of final MRR">${s.hist.map((v, i) => `<rect x="${i * bw + 1}" y="${bh - v / hm * bh}" width="${bw - 2}" height="${v / hm * bh}" rx="2" fill="${i === 0 ? '#e0573f' : '#2f7de1'}"/>`).join('')}<text x="0" y="${bh + 12}" font-size="9" fill="#66708a">¥0</text><text x="${w}" y="${bh + 12}" font-size="9" fill="#66708a" text-anchor="end">${money(s.mx)}</text></svg>`;
+  const svg = `<svg viewBox="0 0 ${w} ${bh + 14}" width="100%" height="${bh + 14}" role="img" aria-label="Distribution of final MRR">${s.hist.map((v, i) => `<rect x="${i * bw + 1}" y="${bh - v / hm * bh}" width="${bw - 2}" height="${v / hm * bh}" rx="2" fill="${i === 0 ? '#e0573f' : '#2f7de1'}"/>`).join('')}<text x="0" y="${bh + 12}" font-size="9" fill="#66708a">${money(0)}</text><text x="${w}" y="${bh + 12}" font-size="9" fill="#66708a" text-anchor="end">${money(s.mx)}</text></svg>`;
   const tor = s.tornado.map(t => { const A = ASSUME[t.k], good = t.rho > 0; return `<div class="tor"><span>${A.ic} ${A.n}</span><i style="width:${Math.round(Math.abs(t.rho) * 100)}%;background:${good ? 'var(--good)' : 'var(--bad)'}"></i><small>${t.ok != null && t.bad != null ? `survivors ${A.f(t.ok)} · failures ${A.f(t.bad)}` : good ? 'higher is better' : 'lower is better'}</small></div>`; }).join('');
   return `<div class="grid2"><div>Survive ${s.months} months<b style="color:${s.survival >= .6 ? 'var(--good)' : s.survival >= .3 ? 'var(--warn)' : 'var(--bad)'}">${pct(s.survival)}</b></div><div>Median MRR<b>${money(s.p50)}</b></div></div>
     ${kvs('MRR range (P10 – P90)', `${money(s.p10)} – ${money(s.p90)}`)}${kvs('Profitable after (median)', s.profitMed != null ? s.profitMed + ' days' : 'not in most worlds')}
@@ -478,14 +479,15 @@ const REAL_SRC = { presale: ['Pre-sales / paying customers', .08], pilot: ['Pilo
 function addRealData(k) {
   const A = ASSUME[k], cur = S.idea.real[k];
   const input = A.inp === 'lvl' ? `<select id="rd-v">${[['.15', 'Low'], ['.4', 'Medium'], ['.68', 'High'], ['.9', 'Very high']].map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`
-    : `<input type="number" id="rd-v" step="any" min="0" placeholder="${{ money: 'e.g. 25 (USD)', num: 'e.g. 4000', pct: 'e.g. 35 (%)', x: 'e.g. 1.2', days: 'e.g. 14' }[A.inp]}" value="${cur ? (A.inp === 'pct' ? +(cur.v * 100).toFixed(1) : cur.v) : ''}">`;
+    : `<input type="number" id="rd-v" step="any" min="0" placeholder="${{ money: 'e.g. 25 (USD)', num: 'e.g. 4000', pct: 'e.g. 35 (%)', x: 'e.g. 1.2', days: 'e.g. 14' }[A.inp]}" value="${cur ? (A.inp === 'pct' ? +(cur.v * 100).toFixed(1) : A.inp === 'money' ? +curIn(cur.v).toFixed(2) : cur.v) : ''}">`;
   modal(`${A.ic} Real data: ${A.n}`, `<p class="note">${esc(A.help)} Enter what you measured in real life; the simulation will follow it.</p>
-    <label class="f" for="rd-v">Value${A.inp === 'pct' ? ' (%)' : A.inp === 'money' ? ' (USD)' : ''}</label>${input}
+    <label class="f" for="rd-v">${A.inp === 'pct' ? 'Value (%)' : A.inp === 'money' ? 'Value (USD)' : 'Value'}</label>${input}
     <label class="f" for="rd-s">Where does it come from?</label><select id="rd-s">${Object.entries(REAL_SRC).map(([v, [l]]) => `<option value="${v}">${l}</option>`).join('')}</select>
     <label class="f" for="rd-n">Note (optional)</label><input type="text" id="rd-n" maxlength="140" placeholder="e.g. 9 of 15 cafés said yes; 3 paid a deposit">`, [
     { t: 'Save', f() {
       let v = +document.getElementById('rd-v').value; if (!(v >= 0) || document.getElementById('rd-v').value === '') return toast('Enter a value', 'bad');
       if (A.inp === 'pct') v /= 100;
+      if (A.inp === 'money') v = curOut(v);   // 金额输入框按当前语言显示，存回内部口径
       const s = document.getElementById('rd-s').value, e = REAL_SRC[s][1], id = S.idea, note = document.getElementById('rd-n').value.trim();
       id.real[k] = { v, s, note, d: S.day }; id.src[k] = 'real';
       id.known[k] = A.log ? [clampKey(k, v / (1 + e)), clampKey(k, v * (1 + e))] : [clampKey(k, v - Math.max(e * v, A.abs ? .02 : 0)), clampKey(k, v + Math.max(e * v, A.abs ? .02 : 0))];
@@ -536,13 +538,13 @@ const SCOUT_KEY = STORE + '-scout';
 const TRIAL_KEY = STORE + '-trials'; // 挑战赛成绩（奖牌/次数/最佳）：Profile 能力雷达 execution 维度与本地挑战页共同消费。
 function trMD(md) {   // translate a Markdown export (memo / deck / CV / pitch) line by line; headings, table cells and comma lists go through tr(), structure is kept
   if (LANG === 'en') return md;
-  const noLat = s => !/[A-Za-z]/.test(s.replace(/¥[\d,]+(?:\.\d+)?[kMB]/g, '').replace(/\bP\d+\b/g, '').replace(/Brier/g, ''));   // ¥40.0k suffixes, P10/P90 and Brier are intentional Latin in translated lines
+  const noLat = s => !/[A-Za-z]/.test(s.replace(/[¥$][\d,]+(?:\.\d+)?[kMB]/g, '').replace(/\bP\d+\b/g, '').replace(/Brier/g, ''));   // ¥40.0k / $6.0k suffixes, P10/P90 and Brier are intentional Latin in translated lines
   const trLine = l => {
     if (!/[A-Za-z]/.test(l)) return l;
     if (l.startsWith('|')) return l.split('|').map(c => tr(c)).join('|');
     const r = tr(l);
     if (r !== l && noLat(r)) return r.replace(/, /g, '，');
-    const lat = s => (s.replace(/¥[\d,]+(?:\.\d+)?[kMB]/g, '').replace(/\bP\d+\b/g, '').replace(/Brier/g, '').match(/[A-Za-z]/g) || []).length;
+    const lat = s => (s.replace(/[¥$][\d,]+(?:\.\d+)?[kMB]/g, '').replace(/\bP\d+\b/g, '').replace(/Brier/g, '').match(/[A-Za-z]/g) || []).length;
     for (const sep of [', ', '; ']) {
       if (l.includes(sep)) {
         const ps = l.split(sep), rs = ps.map(p => tr(p));
@@ -707,16 +709,16 @@ function quickPanel(prev) {
   titlePanel('⚡ Test my idea', `<p class="note" style="margin-top:0">Describe your startup in one line. I'll run it through 100 possible futures and show you the assumption that decides whether it lives.</p>
     <label class="f" for="qIdea">Your idea</label><input type="text" id="qIdea" maxlength="120" placeholder="e.g. An app that helps runners find training partners" value="${esc(p.idea || '')}">
     <label class="f" for="qModel">Business model</label><select id="qModel">${MODELS.map(([i, a]) => `<option value="${i}:${a}"${sel === i + ':' + a ? ' selected' : ''}>${INDUSTRIES[i].n} · ${a === 'b2b' ? 'for businesses' : 'for consumers'}</option>`).join('')}</select>
-    <label class="f" for="qPrice">Your price (USD per customer per month)</label><input type="number" id="qPrice" min="1" step="any" value="${p.price || ''}"><small class="note" id="qTyp"></small>
+    <label class="f" for="qPrice">Your price (USD per customer per month)</label><input type="number" id="qPrice" min="1" step="any" value="${p.price ? +curIn(p.price).toFixed(2) : ''}"><small class="note" id="qTyp"></small>
     ${['scale', 'pain'].map(k => { const q = INTAKE.find(x => x.k === k); return `<label class="f" for="q_${k}">${q.q}</label><select id="q_${k}">${q.o.map(([v, l]) => `<option value="${v}"${(p['q_' + k] || q.d) === v ? ' selected' : ''}>${l}</option>`).join('')}</select>`; }).join('')}
     <div class="mbtns"><button class="btn go" id="qRun">🎲 Run 100 futures</button></div>`);
   const qModel = document.getElementById('qModel');
-  const typ = () => { const B = benchOf(qModel.value); document.getElementById('qTyp').textContent = tr(`Typical for this model: ${money(B.wtp[0])} – ${money(B.wtp[1])}`); document.getElementById('qPrice').placeholder = Math.round(geo(B.wtp)); };
+  const typ = () => { const B = benchOf(qModel.value); document.getElementById('qTyp').textContent = tr(`Typical for this model: ${money(B.wtp[0])} – ${money(B.wtp[1])}`); document.getElementById('qPrice').placeholder = Math.max(1, Math.round(curIn(geo(B.wtp)))); };
   qModel.onchange = typ; typ();
   document.getElementById('qRun').onclick = ev => {
     const idea = document.getElementById('qIdea').value.trim(); if (!idea) return toast('Write your idea in one line first', 'bad');
     const [industry, aud] = qModel.value.split(':'), B = benchOf(qModel.value);
-    const q = { idea, model: qModel.value, price: +document.getElementById('qPrice').value || Math.round(geo(B.wtp)), q_scale: document.getElementById('q_scale').value, q_pain: document.getElementById('q_pain').value };
+    const q = { idea, model: qModel.value, price: curOut(+document.getElementById('qPrice').value) || Math.round(geo(B.wtp)), q_scale: document.getElementById('q_scale').value, q_pain: document.getElementById('q_pain').value };
     q.f = { industry, aud, price: q.price, q_scale: q.q_scale, q_pain: q.q_pain, pitch: idea, profile: 'founder' };
     ev.target.textContent = tr('⏳ Simulating 100 futures…'); ev.target.disabled = true;
     setTimeout(() => { quickRun(q); quickResult(q); track('quick-run', 'Test my idea: run ' + q.model); }, 30);
